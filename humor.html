@@ -406,7 +406,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:34px 18p
       html += '</div>';
       html += '<div class="body">';
       html += '<h3>' + esc(n.title) + '</h3>';
-      html += '<p class="sum">' + esc(n.snippet || "") + '</p>';
+      if(n.snippet){ html += '<p class="sum">' + esc(n.snippet) + '</p>'; }
       html += '<div class="foot">';
       html += '<span class="date">' + esc(fecha(n.date)) + '</span>';
       html += '<button class="mini" data-read="' + idx + '">📖 Leer</button>';
@@ -446,38 +446,39 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:34px 18p
       $("mImgWrap").style.display = "none";
     }
     $("mText").style.fontSize = fuenteSize + "px";
-    $("mText").innerHTML = '<p class="lead">' + esc(n.snippet || "Cargando nota…") + '</p>' +
+    $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : '') +
       '<p style="color:#5f6f66;font-size:.85em">Cargando texto completo…</p>';
     $("modal").classList.add("open");
     document.body.style.overflow = "hidden";
 
-    if(autoplay){ hablar(textoActual); }
+    if(autoplay){ setEstadoVoz("Cargando texto…", false); }
 
-    fetch("/api/proxy?url=" + encodeURIComponent(n.link))
-      .then(function(r){ if(!r.ok) throw new Error("proxy " + r.status); return r.text(); })
-      .then(function(html){
-        var doc = new DOMParser().parseFromString(html, "text/html");
-        ["script","style","nav","header","footer","aside","form","iframe","noscript","figure"].forEach(function(tag){
-          Array.prototype.forEach.call(doc.querySelectorAll(tag), function(el){ el.remove(); });
-        });
-        var ps = [];
-        Array.prototype.forEach.call(doc.querySelectorAll("article p, main p, .entry-content p, p"), function(p){
-          var t = (p.textContent || "").replace(/\s+/g, " ").trim();
-          if(t.length < 55) return;
-          if(/cookies|suscr[ií]b|newsletter|publicidad|compartir|pol[ií]tica de privacidad/i.test(t)) return;
-          if(ps.indexOf(t) < 0) ps.push(t);
-        });
-        var cuerpo = ps.slice(0, 45).join("\n\n");
-        if(cuerpo.length < 180){ cuerpo = n.snippet || ""; }
-        if(!cuerpo){ throw new Error("sin texto"); }
-        textoActual = (n.title || "") + ". " + cuerpo;
-        $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : "") +
-          ps.slice(0, 45).map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("");
+    function puedeHablar(){ return notaActual === n && $("modal").classList.contains("open"); }
+
+    fetch("/api/humor?nota=" + encodeURIComponent(n.link))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || !d.ok) throw new Error((d && d.error) || "sin texto");
+        var ps = d.parrafos || [];
+        if(!ps.length && d.paywall){
+          $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : '') +
+            '<p style="color:#ffb3bf">🔒 Esta nota es exclusiva para suscriptores del medio. ' +
+            'Usá “Abrir original” para leerla completa.</p>';
+          if(autoplay && puedeHablar()) hablar(textoActual);
+          return;
+        }
+        var cuerpo = ps.join("\n\n");
+        if(!cuerpo) throw new Error("sin texto");
+        textoActual = (n.title || "") + ". " + (n.snippet ? n.snippet + " " : "") + cuerpo;
+        $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : '') +
+          ps.map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("");
         $("mText").style.fontSize = fuenteSize + "px";
+        if(autoplay && puedeHablar()) hablar(textoActual);
       })
       .catch(function(){
-        $("mText").innerHTML = '<p class="lead">' + esc(n.snippet || "") + '</p>' +
+        $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : '') +
           '<p style="color:#8b9a92">No se pudo extraer el texto completo. Usá “Abrir original”.</p>';
+        if(autoplay && puedeHablar()) hablar(textoActual);
       });
   }
 
