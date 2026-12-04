@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Humor Negro — ZonaHack</title>
+<meta name="description" content="Noticias satíricas y de humor negro para leer o escuchar con voz.">
+<style>
+:root{
+  --bg:#060608; --card:#0c0e13; --card2:#11141b;
+  --line:rgba(255,255,255,.08); --txt:#e9f4ec; --muted:#8b9a92;
+  --green:#00ff41; --green2:#00c437; --red:#ff2e4d; --purple:#a06bff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--txt);
+  font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+  min-height:100vh; overflow-x:hidden;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(0,255,65,.10), transparent 45%),
+    radial-gradient(ellipse at 85% 10%, rgba(255,46,77,.08), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px);
+}
+a{color:var(--green);text-decoration:none}
+button{font-family:inherit}
+
+/* ── header ── */
+header{
+  position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:14px;
+  padding:12px 18px; background:rgba(6,6,8,.82); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;letter-spacing:2px;color:#fff;font-size:1.02em}
+.brand .skull{filter:drop-shadow(0 0 8px rgba(0,255,65,.5))}
+.brand b{color:var(--green);text-shadow:0 0 12px rgba(0,255,65,.55)}
+.tag{
+  font-family:'Courier New',monospace; font-size:.62em; letter-spacing:3px;
+  color:var(--red); border:1px solid rgba(255,46,77,.4); border-radius:4px;
+  padding:3px 8px; text-transform:uppercase; text-shadow:0 0 10px rgba(255,46,77,.5);
+}
+header .spacer{flex:1}
+header .home{font-size:.78em;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:8px}
+header .home:hover{color:var(--green);border-color:rgba(0,255,65,.4)}
+
+/* ── layout ── */
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:34px 18px 80px}
+.hero{text-align:center;margin-bottom:26px}
+.hero h1{
+  margin:0 0 10px; font-size:clamp(1.8em,5vw,3.2em); line-height:1.02;
+  font-weight:900; letter-spacing:-.5px; text-transform:uppercase;
+}
+.hero h1 span{color:var(--green);text-shadow:0 0 18px rgba(0,255,65,.55)}
+.hero p{margin:0;color:var(--muted);font-size:.95em}
+.hero .warn{
+  display:inline-block;margin-top:12px;font-size:.7em;color:#ffb3bf;
+  border:1px solid rgba(255,46,77,.3);background:rgba(255,46,77,.06);
+  padding:5px 12px;border-radius:999px;letter-spacing:.4px;
+}
+
+/* ── toolbar ── */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:22px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  cursor:pointer;font-size:.74em;padding:7px 13px;border-radius:999px;
+  background:var(--card);border:1px solid var(--line);color:var(--muted);
+  transition:.15s;
+}
+.chip:hover{border-color:rgba(0,255,65,.35);color:var(--txt)}
+.chip.on{background:rgba(0,255,65,.1);border-color:rgba(0,255,65,.55);color:var(--green);box-shadow:0 0 18px rgba(0,255,65,.12)}
+.actions{display:flex;gap:8px}
+.btn{
+  cursor:pointer;font-size:.76em;padding:8px 14px;border-radius:9px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt);transition:.15s;
+}
+.btn:hover{border-color:rgba(0,255,65,.45);color:var(--green)}
+.btn.primary{background:linear-gradient(135deg,rgba(0,255,65,.16),rgba(0,196,55,.06));border-color:rgba(0,255,65,.5);color:var(--green)}
+
+/* ── voice bar ── */
+.voicebar{
+  display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;margin-bottom:22px;font-size:.78em;color:var(--muted);
+}
+.voicebar label{display:flex;align-items:center;gap:8px}
+.voicebar select{
+  background:var(--card2);color:var(--txt);border:1px solid var(--line);
+  border-radius:7px;padding:6px 8px;font-size:.95em;max-width:290px;
+}
+.voicebar input[type=range]{accent-color:var(--green);width:120px}
+#vozEstado{color:var(--green);font-family:'Courier New',monospace;font-size:.9em}
+
+/* ── grid ── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{
+  display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.card:hover{transform:translateY(-3px);border-color:rgba(0,255,65,.28);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.card .thumb{position:relative;aspect-ratio:16/9;background:
+  radial-gradient(circle at 30% 30%,rgba(0,255,65,.16),transparent 60%),
+  radial-gradient(circle at 75% 70%,rgba(255,46,77,.14),transparent 55%),#0a0d0f;
+  display:flex;align-items:center;justify-content:center;font-size:2.2em;opacity:.9}
+.card .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.card .thumb .ph{opacity:.35}
+.card .src{
+  position:absolute;top:9px;left:9px;font-family:'Courier New',monospace;
+  font-size:.56em;letter-spacing:1px;text-transform:uppercase;color:var(--green);
+  background:rgba(4,8,5,.82);border:1px solid rgba(0,255,65,.3);
+  padding:3px 7px;border-radius:4px;backdrop-filter:blur(4px);
+}
+.card .body{padding:14px 15px 15px;display:flex;flex-direction:column;gap:9px;flex:1}
+.card h3{margin:0;font-size:1.02em;line-height:1.32;font-weight:700}
+.card h3:hover{color:var(--green)}
+.card .sum{margin:0;color:var(--muted);font-size:.83em;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .foot{margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .date{font-size:.66em;color:#5f6f66;margin-right:auto;font-family:'Courier New',monospace}
+.card .mini{
+  cursor:pointer;font-size:.72em;padding:7px 11px;border-radius:8px;
+  background:transparent;border:1px solid var(--line);color:var(--muted);transition:.15s;
+}
+.card .mini:hover{color:var(--green);border-color:rgba(0,255,65,.45)}
+.card .mini.play:hover{color:var(--red);border-color:rgba(255,46,77,.5)}
+
+.estado{text-align:center;color:var(--muted);font-size:.85em;padding:34px 10px}
+.estado .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,255,65,.25);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── modal / lector ── */
+.modal{
+  position:fixed;inset:0;z-index:100;display:none;align-items:flex-start;justify-content:center;
+  background:rgba(0,0,0,.72);backdrop-filter:blur(7px);padding:22px 14px;overflow:auto;
+}
+.modal.open{display:flex}
+.sheet{
+  width:100%;max-width:780px;background:linear-gradient(180deg,#0d1014,#090b0e);
+  border:1px solid rgba(0,255,65,.18);border-radius:18px;padding:20px 22px 26px;
+  box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 60px rgba(0,255,65,.05) inset;
+  animation:sheetIn .22s ease;
+}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.sheet-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sheet-meta{font-family:'Courier New',monospace;font-size:.66em;letter-spacing:1px;color:var(--green);text-transform:uppercase;flex:1}
+.x{cursor:pointer;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;width:34px;height:34px;font-size:1em}
+.x:hover{color:var(--red);border-color:rgba(255,46,77,.5)}
+.sheet h2{margin:4px 0 14px;font-size:clamp(1.25em,3.4vw,1.9em);line-height:1.14}
+.sheet-img{display:none;margin:0 0 14px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sheet-img img{width:100%;max-height:320px;object-fit:cover;display:block}
+.reader-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:16px}
+.reader-controls .sep{flex:1}
+.reader-controls a{font-size:.76em;color:var(--muted);border:1px solid var(--line);padding:7px 12px;border-radius:8px}
+.reader-controls a:hover{color:var(--green);border-color:rgba(0,255,65,.4)}
+.reader{font-size:1.02em;line-height:1.8;color:#d7e4da}
+.reader p{margin:0 0 1em}
+.reader .lead{color:var(--muted);font-style:italic}
+.sheet-foot{margin-top:18px;font-size:.68em;color:#6c7a71;text-align:center;border-top:1px solid var(--line);padding-top:12px}
+.leyendo{color:var(--red)!important;border-color:rgba(255,46,77,.5)!important}
+
+@media(max-width:560px){
+  main{padding-top:24px}
+  .voicebar{gap:10px}
+  .voicebar select{max-width:190px}
+  .sheet{padding:16px 15px 20px;border-radius:14px}
+  .reader-controls .sep{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="/"><span class="skull">💀</span> ZONA<b>HACK</b></a>
+  <span class="tag">Humor negro</span>
+  <span class="spacer"></span>
+  <a class="home" href="/">← Inicio</a>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Noticias para <span>cagarse</span> de risa</h1>
+    <p>Sátira y humor negro de los mejores medios. Leelas o escuchalas con voz.</p>
+    <span class="warn">⚠️ Todo esto es ficción satírica: no son noticias reales.</span>
+  </section>
+
+  <div class="toolbar">
+    <div class="chips" id="chips"></div>
+    <div class="actions">
+      <button class="btn" id="btnRandom">🎲 Sorprendeme</button>
+      <button class="btn primary" id="btnRefresh">↻ Actualizar</button>
+    </div>
+  </div>
+
+  <div class="voicebar">
+    <label>🗣 Voz
+      <select id="selVoz"><option value="">Cargando voces…</option></select>
+    </label>
+    <label>🐢 Velocidad
+      <input type="range" id="rate" min="0.7" max="1.5" step="0.05" value="1">
+      <span id="rateVal">1.0×</span>
+    </label>
+    <span id="vozEstado"></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="estado" id="estado"><span class="spin"></span> Scrapeando noticias…</div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-top">
+      <div class="sheet-meta" id="mMeta"></div>
+      <button class="x" id="btnClose" title="Cerrar">✕</button>
+    </div>
+    <h2 id="mTitle"></h2>
+    <div class="sheet-img" id="mImgWrap"><img id="mImg" alt=""></div>
+    <div class="reader-controls">
+      <button class="btn primary" id="btnPlay">▶ Escuchar</button>
+      <button class="btn" id="btnPause">⏸ Pausar</button>
+      <button class="btn" id="btnStop">⏹ Detener</button>
+      <span class="sep"></span>
+      <button class="btn" id="btnFontDown" title="Achicar texto">A−</button>
+      <button class="btn" id="btnFontUp" title="Agrandar texto">A+</button>
+      <a id="mLink" href="#" target="_blank" rel="noopener">Abrir original ↗</a>
+    </div>
+    <div class="reader" id="mText"></div>
+    <div class="sheet-foot">⚠️ Contenido satírico de terceros. ZonaHack solo lo muestra y lo lee en voz alta.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ── estado ──
+  var noticias = [];
+  var filtro = "Todas";
+  var notaActual = null;
+  var textoActual = "";
+  var fuenteTexto = "";
+  var mostrar = 24;
+  var fuenteSize = parseFloat(localStorage.getItem("zh_humor_font") || "17");
+
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  };
+
+  // ── voz (TTS) ──
+  var synth = window.speechSynthesis || null;
+  var voces = [];
+  var vozElegida = localStorage.getItem("zh_humor_voz") || "";
+  var rate = parseFloat(localStorage.getItem("zh_humor_rate") || "1") || 1;
+  var cola = [], colaIdx = 0, uttActual = null, leyendo = false;
+
+  function cargarVoces(){
+    if(!synth){ $("selVoz").innerHTML = '<option value="">Sin soporte de voz</option>'; return; }
+    voces = synth.getVoices() || [];
+    if(!voces.length) return;
+    var es = voces.filter(function(v){ return /^es([-_]|$)/i.test(v.lang); });
+    var otras = voces.filter(function(v){ return !/^es([-_]|$)/i.test(v.lang); });
+    var html = "";
+    if(es.length){
+      html += '<optgroup label="Español">';
+      es.forEach(function(v){ html += '<option value="'+esc(v.name)+'">'+esc(v.name)+' ('+esc(v.lang)+')</option>'; });
+      html += '</optgroup>';
+    }
+    if(otras.length){
+      html += '<optgroup label="Otros idiomas">';
+      otras.forEach(function(v){ html += '<option value="'+esc(v.name)+'">'+esc(v.name)+' ('+esc(v.lang)+')</option>'; });
+      html += '</optgroup>';
+    }
+    $("selVoz").innerHTML = html;
+    var hayElegida = voces.some(function(v){ return v.name === vozElegida; });
+    if(!hayElegida){
+      var pref = es.find(function(v){ return /es[-_]AR/i.test(v.lang); })
+              || es.find(function(v){ return /es[-_]MX/i.test(v.lang); })
+              || es[0];
+      vozElegida = pref ? pref.name : (voces[0] ? voces[0].name : "");
+    }
+    $("selVoz").value = vozElegida;
+    $("vozEstado").textContent = es.length ? "" : "No hay voces en español instaladas";
+  }
+
+  function vozActual(){
+    for(var i=0;i<voces.length;i++){ if(voces[i].name === vozElegida) return voces[i]; }
+    return null;
+  }
+
+  function trocear(t){
+    var partes = String(t || "").replace(/\s+/g," ").match(/[^.!?…]+[.!?…]*/g) || [];
+    var out = [], buf = "";
+    partes.forEach(function(p){
+      if((buf + p).length > 220){ if(buf.trim()) out.push(buf.trim()); buf = p; }
+      else { buf += p; }
+    });
+    if(buf.trim()) out.push(buf.trim());
+    return out;
+  }
+
+  function setEstadoVoz(txt, esLeyendo){
+    var el = $("vozEstado");
+    if(!el) return;
+    el.textContent = txt || "";
+    el.style.color = esLeyendo ? "var(--red)" : "var(--green)";
+  }
+
+  function parar(){
+    cola = []; colaIdx = 0; uttActual = null; leyendo = false;
+    if(synth){ try{ synth.cancel(); }catch(e){} }
+    setEstadoVoz("");
+    var bp = $("btnPlay"); if(bp) bp.classList.remove("leyendo");
+  }
+
+  function siguiente(){
+    if(!synth || colaIdx >= cola.length){ leyendo = false; setEstadoVoz(""); return; }
+    var u = new SpeechSynthesisUtterance(cola[colaIdx++]);
+    var v = vozActual();
+    if(v){ u.voice = v; u.lang = v.lang; } else { u.lang = "es-AR"; }
+    u.rate = rate; u.pitch = 1;
+    u.onstart = function(){ leyendo = true; setEstadoVoz("● Leyendo…", true); };
+    u.onend = function(){ if(uttActual === u) siguiente(); };
+    u.onerror = function(){ if(uttActual === u) siguiente(); };
+    uttActual = u;
+    try{ synth.speak(u); }catch(e){ setEstadoVoz("No se pudo reproducir"); }
+  }
+
+  function hablar(texto){
+    if(!synth){ setEstadoVoz("Tu navegador no soporta voz"); return; }
+    parar();
+    cola = trocear(texto);
+    if(!cola.length){ setEstadoVoz("No hay texto para leer"); return; }
+    colaIdx = 0;
+    var bp = $("btnPlay"); if(bp) bp.classList.add("leyendo");
+    setEstadoVoz("● Leyendo…", true);
+    siguiente();
+  }
+
+  // ── carga de noticias ──
+  function cargar(){
+    $("estado").innerHTML = '<span class="spin"></span> Scrapeando noticias…';
+    $("estado").style.display = "block";
+    fetch("/api/humor?limit=80", { headers: { "Accept": "application/json" } })
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || !d.ok){ throw new Error((d && d.error) || "respuesta inválida"); }
+        noticias = (d.noticias || []).filter(function(n){ return n && n.title && n.link; });
+        if(!noticias.length){ throw new Error("sin resultados"); }
+        pintarChips();
+        pintar();
+        $("estado").style.display = "none";
+      })
+      .catch(function(e){
+        $("estado").style.display = "block";
+        $("estado").innerHTML = "⛔ No se pudieron cargar las noticias (" + esc(e.message) + "). " +
+          '<button class="btn" style="margin-left:8px" onclick="location.reload()">Reintentar</button>';
+      });
+  }
+
+  function pintarChips(){
+    var fuentes = [];
+    noticias.forEach(function(n){ if(fuentes.indexOf(n.fuente) < 0) fuentes.push(n.fuente); });
+    var html = '<button class="chip' + (filtro === "Todas" ? " on" : "") + '" data-f="Todas">Todas</button>';
+    fuentes.forEach(function(f){
+      html += '<button class="chip' + (filtro === f ? " on" : "") + '" data-f="' + esc(f) + '">' + esc(f) + '</button>';
+    });
+    $("chips").innerHTML = html;
+    Array.prototype.forEach.call($("chips").querySelectorAll(".chip"), function(c){
+      c.addEventListener("click", function(){
+        filtro = c.getAttribute("data-f");
+        mostrar = 24;
+        pintarChips(); pintar();
+      });
+    });
+  }
+
+  function fecha(f){
+    if(!f) return "";
+    var d = new Date(f);
+    if(isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("es-AR", { day:"2-digit", month:"short" }) + " · " +
+           d.toLocaleTimeString("es-AR", { hour:"2-digit", minute:"2-digit" });
+  }
+
+  function pintar(){
+    var lista = noticias.filter(function(n){ return filtro === "Todas" || n.fuente === filtro; });
+    var vis = lista.slice(0, mostrar);
+    if(!vis.length){
+      $("grid").innerHTML = "";
+      $("estado").style.display = "block";
+      $("estado").textContent = "No hay noticias de esta fuente.";
+      return;
+    }
+    $("estado").style.display = "none";
+    var html = "";
+    vis.forEach(function(n, i){
+      var idx = noticias.indexOf(n);
+      html += '<article class="card">';
+      html += '<div class="thumb">';
+      if(n.image){ html += '<img src="' + esc(n.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.parentNode.querySelector(\'.ph\').style.display=\'block\'">'; }
+      html += '<div class="ph" style="display:' + (n.image ? "none" : "block") + '">💀</div>';
+      html += '<span class="src">' + esc(n.fuente || "Satira") + '</span>';
+      html += '</div>';
+      html += '<div class="body">';
+      html += '<h3>' + esc(n.title) + '</h3>';
+      html += '<p class="sum">' + esc(n.snippet || "") + '</p>';
+      html += '<div class="foot">';
+      html += '<span class="date">' + esc(fecha(n.date)) + '</span>';
+      html += '<button class="mini" data-read="' + idx + '">📖 Leer</button>';
+      html += '<button class="mini play" data-play="' + idx + '">🔊 Escuchar</button>';
+      html += '</div></div></article>';
+    });
+    if(lista.length > mostrar){
+      html += '<div style="grid-column:1/-1;text-align:center;padding:10px"><button class="btn" id="btnMore">Cargar más (' + (lista.length - mostrar) + ')</button></div>';
+    }
+    $("grid").innerHTML = html;
+
+    Array.prototype.forEach.call($("grid").querySelectorAll("[data-read]"), function(b){
+      b.addEventListener("click", function(){ abrir(noticias[+b.getAttribute("data-read")], false); });
+    });
+    Array.prototype.forEach.call($("grid").querySelectorAll("[data-play]"), function(b){
+      b.addEventListener("click", function(){ abrir(noticias[+b.getAttribute("data-play")], true); });
+    });
+    var more = $("btnMore");
+    if(more){ more.addEventListener("click", function(){ mostrar += 24; pintar(); }); }
+    Array.prototype.forEach.call($("grid").querySelectorAll("h3"), function(h, k){
+      h.style.cursor = "pointer";
+      h.addEventListener("click", function(){ abrir(vis[k], false); });
+    });
+  }
+
+  // ── lector ──
+  function abrir(n, autoplay){
+    notaActual = n;
+    textoActual = (n.title || "") + ". " + (n.snippet || "");
+    $("mMeta").textContent = (n.fuente || "") + " · " + fecha(n.date);
+    $("mTitle").textContent = n.title || "";
+    $("mLink").href = n.link;
+    if(n.image){
+      $("mImg").src = n.image;
+      $("mImgWrap").style.display = "block";
+    } else {
+      $("mImgWrap").style.display = "none";
+    }
+    $("mText").style.fontSize = fuenteSize + "px";
+    $("mText").innerHTML = '<p class="lead">' + esc(n.snippet || "Cargando nota…") + '</p>' +
+      '<p style="color:#5f6f66;font-size:.85em">Cargando texto completo…</p>';
+    $("modal").classList.add("open");
+    document.body.style.overflow = "hidden";
+
+    if(autoplay){ hablar(textoActual); }
+
+    fetch("/api/proxy?url=" + encodeURIComponent(n.link))
+      .then(function(r){ if(!r.ok) throw new Error("proxy " + r.status); return r.text(); })
+      .then(function(html){
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        ["script","style","nav","header","footer","aside","form","iframe","noscript","figure"].forEach(function(tag){
+          Array.prototype.forEach.call(doc.querySelectorAll(tag), function(el){ el.remove(); });
+        });
+        var ps = [];
+        Array.prototype.forEach.call(doc.querySelectorAll("article p, main p, .entry-content p, p"), function(p){
+          var t = (p.textContent || "").replace(/\s+/g, " ").trim();
+          if(t.length < 55) return;
+          if(/cookies|suscr[ií]b|newsletter|publicidad|compartir|pol[ií]tica de privacidad/i.test(t)) return;
+          if(ps.indexOf(t) < 0) ps.push(t);
+        });
+        var cuerpo = ps.slice(0, 45).join("\n\n");
+        if(cuerpo.length < 180){ cuerpo = n.snippet || ""; }
+        if(!cuerpo){ throw new Error("sin texto"); }
+        textoActual = (n.title || "") + ". " + cuerpo;
+        $("mText").innerHTML = (n.snippet ? '<p class="lead">' + esc(n.snippet) + '</p>' : "") +
+          ps.slice(0, 45).map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("");
+        $("mText").style.fontSize = fuenteSize + "px";
+      })
+      .catch(function(){
+        $("mText").innerHTML = '<p class="lead">' + esc(n.snippet || "") + '</p>' +
+          '<p style="color:#8b9a92">No se pudo extraer el texto completo. Usá “Abrir original”.</p>';
+      });
+  }
+
+  function cerrar(){
+    $("modal").classList.remove("open");
+    document.body.style.overflow = "";
+    parar();
+  }
+
+  // ── eventos ──
+  $("btnClose").addEventListener("click", cerrar);
+  $("modal").addEventListener("click", function(e){ if(e.target === $("modal")) cerrar(); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") cerrar(); });
+
+  $("btnPlay").addEventListener("click", function(){ hablar(textoActual); });
+  $("btnPause").addEventListener("click", function(){
+    if(!synth) return;
+    if(synth.paused){ synth.resume(); setEstadoVoz("● Leyendo…", true); }
+    else if(synth.speaking){ synth.pause(); setEstadoVoz("⏸ En pausa"); }
+  });
+  $("btnStop").addEventListener("click", parar);
+
+  $("btnFontDown").addEventListener("click", function(){
+    fuenteSize = Math.max(13, fuenteSize - 1);
+    localStorage.setItem("zh_humor_font", fuenteSize);
+    $("mText").style.fontSize = fuenteSize + "px";
+  });
+  $("btnFontUp").addEventListener("click", function(){
+    fuenteSize = Math.min(28, fuenteSize + 1);
+    localStorage.setItem("zh_humor_font", fuenteSize);
+    $("mText").style.fontSize = fuenteSize + "px";
+  });
+
+  $("btnRandom").addEventListener("click", function(){
+    if(!noticias.length) return;
+    abrir(noticias[Math.floor(Math.random() * noticias.length)], false);
+  });
+  $("btnRefresh").addEventListener("click", cargar);
+
+  $("selVoz").addEventListener("change", function(){
+    vozElegida = this.value;
+    localStorage.setItem("zh_humor_voz", vozElegida);
+    if(leyendo && notaActual){ hablar(textoActual); }
+  });
+
+  var rateEl = $("rate");
+  rateEl.value = rate;
+  $("rateVal").textContent = rate.toFixed(1) + "×";
+  rateEl.addEventListener("input", function(){
+    rate = parseFloat(this.value) || 1;
+    localStorage.setItem("zh_humor_rate", rate);
+    $("rateVal").textContent = rate.toFixed(1) + "×";
+    if(leyendo && notaActual){ hablar(textoActual); }
+  });
+
+  if(synth){
+    cargarVoces();
+    synth.addEventListener && synth.addEventListener("voiceschanged", cargarVoces);
+    synth.onvoiceschanged = cargarVoces;
+  } else {
+    $("selVoz").innerHTML = '<option value="">Sin soporte de voz</option>';
+    setEstadoVoz("Este navegador no soporta lectura en voz alta");
+  }
+
+  cargar();
+})();
+</script>
+</body>
+</html>

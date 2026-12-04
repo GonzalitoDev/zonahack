@@ -39,6 +39,7 @@
         { "src": "/api/canales_scrap", "dest": "/api/legal_scraper.py" },
         { "src": "/api/ia", "dest": "/api/legal_scraper.py" },
         { "src": "/api/deepweb", "dest": "/api/legal_scraper.py" },
+        { "src": "/api/humor", "dest": "/api/legal_scraper.py" },
         { "src": "/host/(.*)", "dest": "/api/legal_scraper.py" },
         { "src": "/api/scanner", "dest": "/api/scanner.py" },
         { "src": "/api/auth", "dest": "/api/auth.py" },
@@ -59,6 +60,10 @@
         { "src": "/videohub_admin", "dest": "/videohub_admin.html" },
         { "src": "/paneladmin", "dest": "/panel_admin.html" },
         { "src": "/panel_admin", "dest": "/panel_admin.html" },
+        { "src": "/humor", "dest": "/humor.html" },
+        { "src": "/noticias", "dest": "/humor.html" },
+        { "src": "/zhos", "dest": "/zhos.html" },
+        { "src": "/zh-os", "dest": "/zhos.html" },
         { "src": "/", "dest": "/index.html" },
         { "src": "/CyberAlerta-Setup-(.*)\\.exe", "dest": "/CyberAlerta-Setup.exe", "status": 302 }
     ],
