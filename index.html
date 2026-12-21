@@ -804,7 +804,7 @@ setInterval(verificarMantenimiento, 30000);
 <div class="header-brand">
 <div class="header-icon">💀</div>
 <div class="header-text">
-<h1>ZonaHack <span style="font-size:.42em;background:rgba(0,255,65,.1);color:#00ff41;padding:1px 6px;border-radius:3px;vertical-align:middle;border:1px solid rgba(0,255,65,.25);letter-spacing:1px;text-shadow:0 0 8px rgba(0,255,65,.3)">💻 DEV</span></h1>
+<h1>ZonaHack</h1>
 <p>Películas sin internet · Sin anuncios</p>
 </div>
 </div>
@@ -1903,7 +1903,7 @@ _android("setUser", userName);
   window._esVIP = false;
   try{localStorage.removeItem('vh_es_vip');}catch(e){}
 var titulo = document.querySelector('.header-text h1');
-if(titulo) titulo.innerHTML = 'ZonaHack <span style="font-size:.42em;background:rgba(0,255,65,.1);color:#00ff41;padding:1px 6px;border-radius:3px;vertical-align:middle;border:1px solid rgba(0,255,65,.25);letter-spacing:1px;text-shadow:0 0 8px rgba(0,255,65,.3)">💻 DEV</span>';
+if(titulo) titulo.innerHTML = 'ZonaHack';
 var icono = document.querySelector('.header-icon');
 if(icono) icono.innerHTML = '💀';
 var vipB = document.getElementById('vipBadge');
@@ -1948,7 +1948,7 @@ fetch('https://xfwolaurpeofysnymqle.supabase.co/rest/v1/vip?select=id&usuario_no
     document.body.classList.add('vip-mode');
         if (typeof agregarPremium === 'function') agregarPremium();
         var tit = document.querySelector('.header-text h1');
-        if (tit) tit.innerHTML = 'ZonaHack <span style="font-size:.42em;background:rgba(0,255,65,.1);color:#00ff41;padding:1px 6px;border-radius:3px;vertical-align:middle;border:1px solid rgba(0,255,65,.25);letter-spacing:1px;text-shadow:0 0 8px rgba(0,255,65,.3)">💻 DEV</span> <span style="font-size:.5em;background:var(--vip-gold);color:#000;padding:1px 6px;border-radius:3px;vertical-align:middle;margin-left:4px">VIP</span>';
+        if (tit) tit.innerHTML = 'ZonaHack <span style="font-size:.5em;background:var(--vip-gold);color:#000;padding:1px 6px;border-radius:3px;vertical-align:middle;margin-left:4px">VIP</span>';
         var ic = document.querySelector('.header-icon');
         if (ic) ic.innerHTML = '👑';
         stxt("⭐ MODO VIP ACTIVADO - Bienvenido " + userName);
@@ -3416,6 +3416,8 @@ try{
 var data=JSON.parse(xhr.responseText);
 if(data.error){stxt("Error");grid.innerHTML='<div class="empty">⚠️<br><br><button class="retry" onclick="buscar()">Reintentar</button></div>';return;}
 resultados=data.results||[];
+// Sacar repetidos (el mismo video puede venir varias veces del buscador)
+(function(){var vistos={};resultados=resultados.filter(function(it){if(!it||!it.id||vistos[it.id])return false;vistos[it.id]=1;return true;});})();
 if(!resultados.length){stxt("Sin resultados");grid.innerHTML='<div class="empty">🔍<br><br>Probá con otros terminos</div>';return;}
 stxt(resultados.length+" resultados");
 registrarPelisEnDB(resultados);
@@ -4723,6 +4725,7 @@ window.addEventListener("focus", function(){ try{revisarTrollsPendientes();}catc
 // ─── ANUNCIO EN TIEMPO REAL ──
 function procesarAnuncio(rec){
   if(!rec) return;
+  if(rec.tipo==="config") return;
   var bar = document.getElementById("anuncioBar");
   if(!bar) return;
   if(rec.activo){
@@ -4738,7 +4741,7 @@ function procesarAnuncio(rec){
 function cargarAnuncio(){
   try{
     var xhr=new XMLHttpRequest();
-    xhr.open("GET","https://xfwolaurpeofysnymqle.supabase.co/rest/v1/anuncios?select=*&activo=eq.true&order=created_at.desc&limit=1",true);
+    xhr.open("GET","https://xfwolaurpeofysnymqle.supabase.co/rest/v1/anuncios?select=*&activo=eq.true&or=(tipo.is.null,tipo.neq.config)&order=created_at.desc&limit=1",true);
     xhr.setRequestHeader("apikey","sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU");
     xhr.setRequestHeader("Authorization","Bearer sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU");
     xhr.onload=function(){
@@ -6093,7 +6096,10 @@ if('serviceWorker'in navigator){
   // Cuando un SW nuevo toma control (tras actualizarse), recargar una sola vez
   // para que la pestaña ya abierta deje de usar scripts/caché viejos.
   var _swControllerReloaded=false;
+  // En la primera visita no habia SW controlando: tomar el control no es una version nueva.
+  var _swHabiaControlador=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!_swHabiaControlador){_swHabiaControlador=true;return;}
     if(_swControllerReloaded)return;
     _swControllerReloaded=true;
     window.location.reload();
@@ -6382,7 +6388,7 @@ setTimeout(reclamoDiarioAuto,3000);
   <p style="margin-top:6px;font-size:.9em;letter-spacing:1px;color:rgba(241,196,15,.5)">📩 POLÍTICA DE COPYRIGHT (DMCA)</p>
   <p>Si sos propietario de derechos de autor de algún contenido enlazado y deseás que se elimine el acceso, enviá un reclamo por escrito indicando: la URL exacta, tu nombre completo, el título del contenido y la prueba de titularidad.</p>
   <p>Procesamos los reclamos de DMCA en un plazo de 48 horas. Ante un reclamo válido, el enlace se retira de inmediato y se bloquea su reaparición.</p>
-  <p style="margin-top:6px;color:rgba(200,214,229,.4)">Contacto para reclamos: <a href="/" style="color:rgba(0,255,65,.6)">zona.dmca@gmail.com</a> · Nos comprometemos a resolver cualquier disputa de buena fe y de forma extrajudicial.</p>
+  <p style="margin-top:6px;color:rgba(200,214,229,.4)">Contacto para reclamos: <a href="mailto:zona.dmca@gmail.com" style="color:rgba(0,255,65,.6)">zona.dmca@gmail.com</a> · Nos comprometemos a resolver cualquier disputa de buena fe y de forma extrajudicial.</p>
   <p style="margin-top:6px;font-size:.85em;color:rgba(255,255,255,.18)">No nos hacemos responsables del uso que terceros puedan dar a la información aquí presentada. Este sitio opera dentro del marco legal de uso de la API pública de YouTube y las normas de contenido embebido.</p>
   <p style="margin-top:8px;font-size:1em"><a href="/legal.html" style="color:rgba(0,255,65,.7);text-decoration:none;letter-spacing:1px">📜 Ver aviso legal completo →</a></p>
   <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(241,196,15,.15);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:.8em">

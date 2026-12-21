@@ -9,6 +9,9 @@
   if(window.__zhSwAutoReload) return;
   window.__zhSwAutoReload = true;
   if(!('serviceWorker' in navigator)) return;
+  // En la primera visita no hay SW controlando: cuando el nuevo toma control
+  // (clients.claim) no es una version nueva, asi que no mostramos el cartel.
+  var habiaSW = !!navigator.serviceWorker.controller;
 
   function mostrarAvisoActualizacion(){
     if(document.getElementById('__zh_update_toast')) return;
@@ -45,6 +48,7 @@
   }
 
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!habiaSW){ habiaSW = true; return; }
     if(document.visibilityState === 'hidden'){ window.location.reload(); return; }
     mostrarAvisoActualizacion();
   });
