@@ -1652,10 +1652,7 @@ if(typeof pVideo!=="undefined"&&pVideo){
       try{mostrarProxyBtn();mostrarInvidiousBtn();mostrarDirectoBtn();mostrarYTBtn(vidActual);}catch(e){}
     }catch(e){}
   });
-  // Al terminar el video directo, pasar al siguiente automáticamente (si hay lista)
-  pVideo.addEventListener("ended",function(){
-    try{ if(window.siguienteVideo && window._peliLista && window._peliLista.length>1){ siguienteVideo(); } }catch(e){}
-  });
+  // Al terminar, el paso al siguiente lo maneja _alTerminarVideo (con cuenta regresiva y Cancelar)
 }
 
 var resultados=[],buscando=false,vidActual="",progInt=null,db=null;
@@ -2371,8 +2368,7 @@ function peliculaAleatoria(){
   }).then(function(r){return r.json();}).then(function(d){
     if(d && d.length){
       var r = d[Math.floor(Math.random()*d.length)];
-      resultados = [{id:r.url, title:r.titulo, thumb:r.thumbnail, channel:r.categoria||'DB'}];
-      abrirPlayerOnline(0);
+      abrirItem(r);
       stxt("🎲 "+(r.titulo||'').slice(0,50));
     }else{ window.qs("pelicula completa espanol latino"); }
   }).catch(function(){ window.qs("pelicula completa espanol latino"); });
@@ -3165,7 +3161,7 @@ if(it.source==='pexels'||it.source==='pixabay'||it.source==='mixkit'){
 if(it.url){ window.open(it.url, '_blank'); }
 return;
 }
-resultados.unshift(it);abrirPlayerOnline(0);
+abrirItem(it);
 };
 
 // ─── PROGRESO ────────────────────────────
@@ -3243,8 +3239,8 @@ fetch('https://xfwolaurpeofysnymqle.supabase.co/rest/v1/progreso',{method:'POST'
 }
 }).catch(function(){});
 }catch(e){}
-// Sumar XP cuando ve un video (cada 10%)
-if(pct&&pct%10===0) sumarXP(2,"Viendo video");
+// Sumar XP cuando ve un video (cada 10% nuevo; con el progreso real el % puede repetirse)
+if(pct&&Math.floor(pct/10)>Math.floor((viejo.pct||0)/10)) sumarXP(2,"Viendo video");
 }
 function progVid(vid){var p=getP();return p[vid]?p[vid].pct||0:0;}
 
@@ -3302,35 +3298,16 @@ grid.innerHTML=h;
 
 window.abrirYContinuar=function(vid){
 if(!vid)return;
-var pr=progVid(vid);
-// Buscar el video en resultados o DB
-var idx = -1;
-try{
-  if(resultados && resultados.length){
-    idx = resultados.findIndex(function(r){return r.id===vid;});
-  }
-}catch(e){}
-if(idx>=0){
-  abrirPlayerOnline(idx);
-} else {
-  // Cargar desde DB
-  try{
-    fetch('https://xfwolaurpeofysnymqle.supabase.co/rest/v1/videos?select=id,titulo,url,thumbnail&url=eq.'+vid+'&limit=1',{
-      headers:{'apikey':'sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU','Authorization':'Bearer sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU'}
-    }).then(function(r){return r.json();}).then(function(d){
-      if(d && d.length){
-        resultados = [d[0]];
-        abrirPlayerOnline(0);
-      }
-    });
-  }catch(e){}
-}
-setTimeout(function(){
-if(pr>3 && pFrame && pFrame.src){
-pFrame.src=pFrame.src+"&start="+Math.round(pr/100*600);
-}
-},800);
-}
+// Videos guardados offline (IndexedDB)
+if(/^v_\d/.test(vid)){reproducirOffline(vid);return;}
+// Archive.org / Dailymotion: abrirVidYouTube ya sabe abrirlos
+if(/^(ia_|dm_)/.test(vid)){abrirVidYouTube(vid);return;}
+// Armamos el video con lo que ya tenemos guardado: no hace falta buscarlo en la DB
+// y no pisamos la lista de resultados (antes eso rompía las tarjetas de la búsqueda).
+// abrirPlayerOnline ya arranca desde el punto guardado.
+var p=getP()[vid]||{};
+abrirItem({id:vid,title:p.tit||"Video",thumb:p.thumb||("https://i.ytimg.com/vi/"+vid+"/hqdefault.jpg")});
+};
 
 // ─── PELICULAS SIMILARES ────────────────
 var _similaresResult=[];
@@ -3371,9 +3348,7 @@ xhr.send();
 window.abrirSimilar=function(idx){
 var it=_similaresResult[idx];
 if(!it)return;
-resultados.unshift(it);
-abrirPlayerOnline(0);
-buscarSimilares(it.title);
+abrirItem(it);
 };
 
 // ─── BUSQUEDA ─────────────────────────────
@@ -3594,7 +3569,8 @@ function abrirConInvidious(server){
   var _intentoId = (window._invIntentoId=(window._invIntentoId||0)+1);
   function cargar(inst){
     if(!inst){ fallaTotal(); return; }
-    pFrame.src="https://"+inst+"/embed/"+_vid+"?autoplay=1&quality=hd720&local=true";
+    var _desde=_segInicio(_vid);
+    pFrame.src="https://"+inst+"/embed/"+_vid+"?autoplay=1&quality=hd720&local=true"+(_desde>0?"&t="+_desde:"");
     stxt("🟢 Servidor: "+inst);
     try{localStorage.setItem("vh_ultimo_servidor",inst);}catch(e){}
     // Un servidor bloqueado (403/418/503, anti-bot) NO dispara onerror en un iframe
@@ -3751,8 +3727,7 @@ xhr.send();
 window.abrirMusicaPlayer=function(idx){
 var it=musicaResultados[idx];
 if(!it)return;
-resultados.unshift(it);
-abrirPlayerOnline(0);
+abrirItem(it);
 };
 function cargarMusicaInicio(){
 var busquedasMusica=["musica 2026 espanol latino","rock en espanol los clasicos","reggae clasico espanol","musica instrumental relajante","jazz relajante"];
@@ -3808,8 +3783,7 @@ xhr.send();
 window.abrirMilitarPlayer=function(idx){
 var it=militarResultados[idx];
 if(!it)return;
-resultados.unshift(it);
-abrirPlayerOnline(0);
+abrirItem(it);
 };
 
 // Cargar categorias desde DB
@@ -3883,27 +3857,55 @@ setTimeout(function(){try{document.body.removeChild(tempDiv);}catch(ex){}},2000)
 }catch(e){}
 }
 
+// Normaliza un video venga de donde venga (búsqueda, DB, progreso guardado)
+function _normItem(x){
+if(!x)return null;
+if(x.url&&!x.source&&(x.titulo!==undefined||!x.id||!x.title)){
+  // Fila de la tabla "videos" de Supabase: el ID de YouTube está en "url"
+  return {id:vidId(x.url),title:x.titulo||x.title||"Video",thumb:x.thumbnail||x.thumb||"",channel:x.categoria||x.channel||""};
+}
+if(!x.id)return null;
+if(!x.title&&x.titulo)x.title=x.titulo;
+if(!x.thumb&&x.thumbnail)x.thumb=x.thumbnail;
+return x;
+}
+// Abre un video suelto SIN reordenar ni pisar "resultados": las tarjetas de la búsqueda
+// usan su índice en esa lista, así que si se pisa o se le agrega algo adelante,
+// tocar otra tarjeta abre un video equivocado o no abre nada.
+window.abrirItem=function(x){
+var it=_normItem(x);if(!it||!it.id)return;
+var i=-1;
+for(var k=0;k<resultados.length;k++){if(resultados[k]&&resultados[k].id===it.id){i=k;break;}}
+if(i<0){resultados.push(it);i=resultados.length-1;}
+else{if(!resultados[i].thumb&&it.thumb)resultados[i].thumb=it.thumb;if(!resultados[i].title&&it.title)resultados[i].title=it.title;}
+abrirPlayerOnline(i);
+};
+
 window.abrirPlayerOnline=function(idx){
-var it=resultados[idx];if(!it)return;
+var it=resultados[idx];if(!it||!it.id)return;
 if(!esOnline()){stxt("🔴 Sin conexion. Este video no esta disponible offline.");return;}
-espiar("ver_video",(it.title||"").slice(0,120),"player");
+var titulo=it.title||it.titulo||"Reproduciendo";
+espiar("ver_video",titulo.slice(0,120),"player");
+_limpiarTimersPlayer();
 vidActual=it.id;
 pVideo.style.display="none";pFrame.style.display="block";pLink.style.display="inline";
-pTitle.textContent=it.title;pErr.style.display="none";
-pErrLink.href="https://www.youtube.com/watch?v="+it.id;
+pTitle.textContent=titulo;pErr.style.display="none";
+pErrLink.href="https://www.youtube.com/watch?v="+it.id;pErrLink.textContent="▶ Abrir en YouTube";
 var pr=progVid(it.id);
-// Parámetros anti-anuncios para el embed
-var embedUrl="https://www.youtube-nocookie.com/embed/"+it.id+"?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&fs=1&playsinline=1&cc_load_policy=0&color=white&hl=es&disablekb=0&controls=2&origin="+encodeURIComponent(window.location.origin)+(pr>3?"&start="+Math.round(pr/100*600):"");
+var desde=_segInicio(it.id);
+// Parámetros anti-anuncios para el embed (enablejsapi: para leer el tiempo real, el fin y los errores)
+var embedUrl="https://www.youtube-nocookie.com/embed/"+it.id+"?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&fs=1&playsinline=1&cc_load_policy=0&color=white&hl=es&disablekb=0&controls=2&enablejsapi=1&origin="+encodeURIComponent(window.location.origin)+(desde>0?"&start="+desde:"");
 pFrame.src=embedUrl;
+if(desde>30)toast("⏯️ Retomando desde "+_fmtSeg(desde),"#f1c40f");
 pLink.href="https://www.youtube.com/watch?v="+it.id;pWrap.classList.add("active");iniciarProg();
 modoReproduccion(true);
-guardarP(it.id,it.title,2,it.thumb);
+guardarP(it.id,titulo,Math.max(2,pr),it.thumb);
 cargarReacciones(it.id);
 mostrarYTBtn(it.id);
-buscarSimilares(it.title);
+buscarSimilares(titulo);
 _ytBloqueado=false;
 comprobarVideo(it.id);
-setTimeout(function(){mostrarProxyBtn();mostrarInvidiousBtn();mostrarDirectoBtn();mostrarSpeedBtn();mostrarPipBtn();mostrarSigBtn();mostrarTurboBtn();mostrarPLBtn();mostrarAntiAdsBtn();},2000);
+_timerBotones=setTimeout(function(){if(!pWrap.classList.contains("active"))return;mostrarProxyBtn();mostrarInvidiousBtn();mostrarDirectoBtn();mostrarSpeedBtn();mostrarPipBtn();mostrarSigBtn();mostrarTurboBtn();mostrarPLBtn();mostrarAntiAdsBtn();},2000);
 // Auto-detectar si YouTube bloquea: si en 5s no arranco, cambiar a Invidious
 if(window._autoSwitchTimer)clearTimeout(window._autoSwitchTimer);
 window._autoSwitchTimer=setTimeout(function(){
@@ -3977,6 +3979,164 @@ setTimeout(function(){
 },4000);
 },7000);
 };
+
+// ─── PUENTE CON EL REPRODUCTOR DE YOUTUBE ───────────────
+// El embed de YouTube (con enablejsapi=1) avisa por postMessage el tiempo real, la
+// duración, si terminó y si dio error. Con eso guardamos el punto exacto donde quedó
+// cada video, manejamos atajos de teclado y pasamos al siguiente cuando termina.
+var _yt={vid:"",t:0,d:0,estado:-1,mute:false,listo:false};
+var _timerBotones=null,_timerAutoFS=null,_timerSiguiente=null,_resumidoVid="";
+var LS_POS="vh_pos";
+function _fmtSeg(t){
+t=Math.max(0,Math.floor(t||0));
+var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;
+return (h?h+":"+(m<10?"0":""):"")+m+":"+(s<10?"0":"")+s;
+}
+function getPos(){try{return JSON.parse(localStorage.getItem(LS_POS)||"{}");}catch(e){return{};}}
+function setPos(vid,t,d){
+if(!vid||!isFinite(t)||t<0)return;
+var p=getPos();
+p[vid]={t:Math.floor(t),d:Math.floor(isFinite(d)?d:0),ts:Date.now()};
+var ks=Object.keys(p);
+if(ks.length>300){ks.sort(function(a,b){return p[a].ts-p[b].ts;});ks.slice(0,ks.length-300).forEach(function(k){delete p[k];});}
+try{localStorage.setItem(LS_POS,JSON.stringify(p));}catch(e){}
+}
+// Segundo desde el que arrancar un video (0 = desde el principio)
+function _segInicio(vid){
+var pr=progVid(vid);
+if(pr<=3||pr>=95)return 0;
+var pos=getPos()[vid];
+if(pos&&pos.d>0&&pos.t>=pos.d-15)return 0; // ya lo había terminado
+if(pos&&pos.t>5)return Math.max(0,pos.t-3); // punto exacto, con 3s de margen
+if(pos&&pos.d>0)return Math.round(pr/100*pos.d);
+return Math.round(pr/100*600); // progreso viejo, sin duración conocida
+}
+function _ytEsFrame(){
+var s=(pFrame&&pFrame.style.display!=="none"&&pFrame.src)||"";
+return /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(s);
+}
+function _ytEnviar(obj){
+try{if(!_ytEsFrame()||!pFrame.contentWindow)return false;pFrame.contentWindow.postMessage(JSON.stringify(obj),"*");return true;}catch(e){return false;}
+}
+function _ytCmd(func,args){return _ytEnviar({event:"command",func:func,args:args||[],id:1,channel:"widget"});}
+function _ytEscuchar(){
+_ytEnviar({event:"listening",id:1,channel:"widget"});
+_ytCmd("addEventListener",["onStateChange"]);
+_ytCmd("addEventListener",["onError"]);
+}
+// Cada vez que el iframe carga algo nuevo, reiniciamos el estado y nos suscribimos
+pFrame.addEventListener("load",function(){
+_yt={vid:vidActual,t:0,d:0,estado:-1,mute:false,listo:false};
+if(!_ytEsFrame())return;
+var intentos=0;
+_ytEscuchar();
+var iv=setInterval(function(){
+  if(_yt.listo||++intentos>12||!_ytEsFrame()){clearInterval(iv);return;}
+  _ytEscuchar();
+},500);
+});
+window.addEventListener("message",function(e){
+if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin||""))return;
+if(!pFrame||e.source!==pFrame.contentWindow)return;
+var d;try{d=(typeof e.data==="string")?JSON.parse(e.data):e.data;}catch(x){return;}
+if(!d||!d.event)return;
+_yt.listo=true;
+if(d.event==="infoDelivery"&&d.info){
+  if(typeof d.info.currentTime==="number")_yt.t=d.info.currentTime;
+  if(typeof d.info.duration==="number"&&d.info.duration>0)_yt.d=d.info.duration;
+  if(typeof d.info.muted==="boolean")_yt.mute=d.info.muted;
+  if(typeof d.info.playerState==="number"&&d.info.playerState!==_yt.estado)_ytEstado(d.info.playerState);
+}else if(d.event==="onStateChange"&&typeof d.info==="number"){
+  if(d.info!==_yt.estado)_ytEstado(d.info);
+}else if(d.event==="onError"){
+  _ytError(d.info);
+}
+});
+function _ytEstado(s){
+_yt.estado=s;
+if(s===1&&pErr)pErr.style.display="none"; // arrancó: sacar cualquier cartel de error
+if(s===0)_alTerminarVideo();
+}
+// Errores reales del reproductor (https://developers.google.com/youtube/iframe_api_reference#onError)
+function _ytError(code){
+if(!vidActual||!pWrap.classList.contains("active")||!_ytEsFrame())return;
+code=parseInt(code,10);
+if(code===101||code===150||code===5){
+  // Bloqueado para embeber o falla del reproductor: probar otro servidor
+  _ytBloqueado=true;detectarBloqueo();return;
+}
+var msg=(code===100)?"Este video fue eliminado o es privado en YouTube.":
+        (code===2)?"El enlace de este video no es válido.":
+        "YouTube no pudo reproducir este video.";
+if(pErrMsg)pErrMsg.textContent=msg;
+if(pErrLink){pErrLink.href="https://www.youtube.com/watch?v="+vidActual;pErrLink.textContent="▶ Abrir en YouTube";}
+if(pErr)pErr.style.display="flex";
+stxt("⚠️ "+msg);
+}
+// Corta los timers de un video anterior para que no actúen sobre el nuevo (o con el player cerrado)
+function _limpiarTimersPlayer(){
+if(window._autoSwitchTimer){clearTimeout(window._autoSwitchTimer);window._autoSwitchTimer=null;}
+if(_timerBotones){clearTimeout(_timerBotones);_timerBotones=null;}
+if(_timerAutoFS){clearTimeout(_timerAutoFS);_timerAutoFS=null;}
+window._invIntentoId=(window._invIntentoId||0)+1; // invalida los reintentos de Invidious pendientes
+_resumidoVid="";
+_cancelarSiguiente();
+}
+
+// ─── AL TERMINAR: PASAR AL SIGUIENTE ───────────────
+function _siguienteItem(){
+var lista=(resultados&&resultados.length>1)?resultados:(window._peliLista||[]);
+if(!lista||lista.length<2||!vidActual)return null;
+for(var i=0;i<lista.length-1;i++){if(lista[i]&&lista[i].id===vidActual){var n=lista[i+1];return (n&&n.id)?n:null;}}
+return null;
+}
+function _cancelarSiguiente(){
+if(_timerSiguiente){clearInterval(_timerSiguiente);_timerSiguiente=null;}
+var o=$("nextOverlay");if(o)o.style.display="none";
+}
+function _alTerminarVideo(){
+if(!vidActual||!pWrap.classList.contains("active"))return;
+// Marcarlo como visto: sale de "Continuar viendo"
+var viejo=getP()[vidActual]||{};
+guardarP(vidActual,pTitle.textContent,95,viejo.thumb);
+if(_yt.d>0)setPos(vidActual,_yt.d,_yt.d);
+var next=_siguienteItem();
+if(!next)return;
+var o=$("nextOverlay");
+if(!o){
+  o=document.createElement("div");
+  o.id="nextOverlay";
+  o.style.cssText="position:absolute;right:12px;bottom:70px;z-index:15;max-width:320px;background:rgba(10,12,20,.95);border:1px solid rgba(241,196,15,.35);border-radius:10px;padding:12px 14px;font-size:.78em;color:#eee;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+  o.innerHTML='<div style="color:#f1c40f;font-size:.85em;margin-bottom:4px">Sigue en <b id="nextCuenta">8</b> s</div>'+
+    '<div id="nextTitulo" style="font-weight:600;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>'+
+    '<div style="display:flex;gap:8px">'+
+    '<button type="button" onclick="_cancelarSiguiente();siguienteVideo()" style="flex:1;padding:7px 10px;border:none;border-radius:6px;background:#f1c40f;color:#111;font-weight:700;cursor:pointer">⏭ Ver ahora</button>'+
+    '<button type="button" onclick="_cancelarSiguiente()" style="padding:7px 10px;border:1px solid rgba(255,255,255,.25);border-radius:6px;background:none;color:#eee;cursor:pointer">Cancelar</button>'+
+    '</div>';
+  var w=pWrap.querySelector(".wrap")||pWrap;w.appendChild(o);
+}
+$("nextTitulo").textContent=(next.title||next.titulo||"Siguiente video");
+var seg=8;$("nextCuenta").textContent=seg;
+o.style.display="block";
+if(_timerSiguiente)clearInterval(_timerSiguiente);
+_timerSiguiente=setInterval(function(){
+  seg--;
+  var c=$("nextCuenta");if(c)c.textContent=Math.max(0,seg);
+  if(seg<=0){_cancelarSiguiente();if(pWrap.classList.contains("active"))siguienteVideo();}
+},1000);
+}
+window._cancelarSiguiente=_cancelarSiguiente;
+// El reproductor propio (stream directo / offline) también avisa cuando termina
+pVideo.addEventListener("ended",function(){_alTerminarVideo();});
+// Stream directo: arrancar desde donde quedó (el offline ya lo hace por su cuenta)
+pVideo.addEventListener("loadedmetadata",function(){
+try{
+  if(!vidActual||/^v_\d/.test(vidActual)||pVideo.currentTime>1||_resumidoVid===vidActual)return;
+  _resumidoVid=vidActual; // una sola vez por video (no al cambiar de calidad)
+  var s=_segInicio(vidActual),d=pVideo.duration;
+  if(s>5&&isFinite(d)&&d>s+10){pVideo.currentTime=s;if(s>30)toast("⏯️ Retomando desde "+_fmtSeg(s),"#f1c40f");}
+}catch(e){}
+});
 
 // ─── ME GUSTA / NO ME GUSTA ──────────────
 var VID_ACTUAL_LIKE = "";
@@ -4165,9 +4325,27 @@ if(btn.style.display==="inline-block")btn.style.borderColor="var(--vip-gold,#f1c
 
 function cerrarPlayer(){
 detenerProg();
-if(vidActual&&pWrap.classList.contains("active")&&pFrame.style.display!="none"&&pFrame.src){
+_limpiarTimersPlayer();
+// Salir de pantalla completa: si no, en el celu queda la pantalla en negro
+// (el reproductor se oculta pero sigue "en pantalla completa") y no se puede tocar nada.
+try{
+  var _fe=document.fullscreenElement||document.webkitFullscreenElement;
+  if(_fe&&(_fe===pWrap||pWrap.contains(_fe))){
+    var _salir=document.exitFullscreen||document.webkitExitFullscreen;
+    if(_salir){var _r=_salir.call(document);if(_r&&_r.catch)_r.catch(function(){});}
+  }
+}catch(e){}
+if(typeof _cineActivo!=="undefined"&&_cineActivo){try{modoCine();}catch(e){}}
+if(vidActual&&pWrap.classList.contains("active")){
 var viejoP = getP()[vidActual] || {};
-guardarP(vidActual,pTitle.textContent,Math.min((progVid(vidActual)||0)+3,90),viejoP.thumb);
+var _real=_progresoReal();
+if(_real){
+  // Guardamos el punto exacto donde quedó
+  setPos(vidActual,_real.t,_real.d);
+  guardarP(vidActual,pTitle.textContent,_real.pct,viejoP.thumb);
+}else if(pFrame.style.display!="none"&&pFrame.src){
+  guardarP(vidActual,pTitle.textContent,Math.min((progVid(vidActual)||0)+3,90),viejoP.thumb);
+}
 }
 try{pVideo.pause();}catch(e){}
 pFrame.src="about:blank";pVideo.src="";try{pVideo.load();}catch(e){}pVideo.style.display="none";pFrame.style.display="block";pLink.style.display="inline";
@@ -4194,9 +4372,11 @@ if(!pWrap.classList.contains("active")||!vidActual)return;
 var viejoP=getP()[vidActual]||{};
 // Guardar progreso cada 5s (mas preciso)
 var nuevoPct;
-// Reproducción directa/offline: porcentaje real según tiempo reproducido
-if(pVideo.style.display!=="none" && pVideo.duration && isFinite(pVideo.duration) && pVideo.duration>0 && pVideo.currentTime>0){
-  nuevoPct=Math.min(95,Math.round(pVideo.currentTime/pVideo.duration*100));
+// Porcentaje real según el tiempo reproducido (video directo/offline o embed de YouTube)
+var _real=_progresoReal();
+if(_real){
+  nuevoPct=_real.pct;
+  setPos(vidActual,_real.t,_real.d);
 }else{
   nuevoPct=Math.min((progVid(vidActual)||0)+1, 90);
 }
@@ -4211,6 +4391,18 @@ try{
 }catch(e){}
 }, window._esMovil?10000:5000);}
 function detenerProg(){if(progInt){clearInterval(progInt);progInt=null;}}
+// Tiempo real del video que se está viendo, o null si no se sabe (ej: servidor alternativo)
+function _progresoReal(){
+try{
+  if(pVideo.style.display!=="none" && pVideo.duration && isFinite(pVideo.duration) && pVideo.duration>0 && pVideo.currentTime>0){
+    return {t:pVideo.currentTime,d:pVideo.duration,pct:Math.min(95,Math.round(pVideo.currentTime/pVideo.duration*100))};
+  }
+  if(typeof _ytEsFrame==="function" && _ytEsFrame() && _yt.vid===vidActual && _yt.d>0 && _yt.t>0){
+    return {t:_yt.t,d:_yt.d,pct:Math.min(95,Math.round(_yt.t/_yt.d*100))};
+  }
+}catch(e){}
+return null;
+}
 
 // ─── FAVORITOS ──────────────────────────
 var LS_FAV="vh_favs";
@@ -4767,27 +4959,18 @@ document.addEventListener("visibilitychange", function(){
     localStorage.removeItem("_resume_pct");
     setTimeout(function(){
       try{
-        fetch('https://xfwolaurpeofysnymqle.supabase.co/rest/v1/videos?select=id,titulo,url,thumbnail&url=eq.'+_resumeVid+'&limit=1',{
+        fetch('https://xfwolaurpeofysnymqle.supabase.co/rest/v1/videos?select=id,titulo,url,thumbnail&url=eq.'+encodeURIComponent(_resumeVid)+'&limit=1',{
           headers:{'apikey':'sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU','Authorization':'Bearer sb_publishable_3VvBUD5Bdu3Uaq59fJ99MQ_XDCtujUU'}
         }).then(function(r){return r.json();}).then(function(d){
-          var pr = _resumePct || progVid(_resumeVid) || 0;
+          // El punto de partida lo calcula el reproductor con el progreso guardado
+          if(_resumePct>progVid(_resumeVid)){
+            try{var _pp=getP();_pp[_resumeVid]=Object.assign({},_pp[_resumeVid]||{},{pct:Math.min(_resumePct,95),ts:Date.now()});setP(_pp);}catch(e){}
+          }
           if(d && d.length){
-            resultados = [d[0]];
-            abrirPlayerOnline(0);
-            // Reanudar desde donde se dejo
-            setTimeout(function(){
-              if(pr>3 && pFrame && pFrame.src){
-                pFrame.src = pFrame.src.split("&start=")[0] + "&start="+Math.round(pr/100*600);
-              }
-            },1000);
+            abrirItem(d[0]);
           }else if(/^[a-zA-Z0-9_-]{11}$/.test(_resumeVid||"")){
-            // Fallback: es un ID de YouTube, abrir directo y reanudar
+            // Fallback: es un ID de YouTube, abrir directo
             abrirVidYouTube(_resumeVid);
-            setTimeout(function(){
-              if(pr>3 && pFrame && pFrame.src){
-                pFrame.src = pFrame.src.split("&start=")[0] + "&start="+Math.round(pr/100*600);
-              }
-            },1000);
           }else{
             // Fallback: video offline/directo guardado en IndexedDB
             stxt("Reanudando video guardado...");
@@ -5254,7 +5437,8 @@ window.abrirPlayerOnline=function(idx){
   origAbrirPlayer(idx);
   if(!_autoFSdone && ("ontouchstart" in window || navigator.maxTouchPoints>0)){
     _autoFSdone=true;
-    setTimeout(function(){ pantallaCompleta(); }, 1500);
+    // Solo si el reproductor sigue abierto (si lo cerró antes, quedaba la pantalla en negro)
+    _timerAutoFS=setTimeout(function(){ _timerAutoFS=null; if(pWrap.classList.contains("active")) pantallaCompleta(); }, 1500);
   }
 };
 
@@ -5483,24 +5667,41 @@ stxt("⚡ Turbo activado - calidad optimizada");
 stxt("⚡ Turbo activado");
 }
 };
-// Atajos de teclado del reproductor
+// Atajos de teclado del reproductor (funcionan con el video directo y con el embed de YouTube)
+// Espacio/K pausa · ←/→ o J/L 10s · ↑/↓ volumen (directo) · M silencio · F pantalla completa · N siguiente
 document.addEventListener("keydown",function(e){
   if(!pWrap.classList.contains("active")) return;
-  if(e.target && (e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA")) return;
-  // Espacio = pausar (solo video directo)
-  if(e.key===" "||e.code==="Space"){
-    if(pVideo && pVideo.tagName==="VIDEO" && pVideo.src){
-      e.preventDefault();
-      if(pVideo.paused) pVideo.play(); else pVideo.pause();
-    }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  var tg=e.target;
+  if(tg && (tg.tagName==="INPUT"||tg.tagName==="TEXTAREA"||tg.tagName==="SELECT"||tg.isContentEditable)) return;
+  var k=(e.key||"").toLowerCase();
+  var directo=(pVideo && pVideo.style.display!=="none" && pVideo.src);
+  var yt=!directo && _ytEsFrame() && _yt.listo;
+  function hecho(msg){ e.preventDefault(); if(msg) toast(msg,"#00ff41"); }
+  if(k===" "||e.code==="Space"||k==="k"){
+    if(tg && tg.tagName==="BUTTON" && k===" ") return; // espacio sobre un botón: que lo apriete
+    if(directo){ if(pVideo.paused) pVideo.play().catch(function(){}); else pVideo.pause(); hecho(); }
+    else if(yt){ _ytCmd(_yt.estado===1?"pauseVideo":"playVideo"); hecho(); }
+    return;
   }
-  // Flechas izq/der = retroceder/avanzar 10s (video directo)
-  if(pVideo && pVideo.tagName==="VIDEO" && pVideo.src){
-    if(e.key==="ArrowLeft"&&!e.ctrlKey){pVideo.currentTime=Math.max(0,pVideo.currentTime-10);}
-    if(e.key==="ArrowRight"&&!e.ctrlKey){pVideo.currentTime=Math.min(pVideo.duration||0,pVideo.currentTime+10);}
+  if(k==="arrowleft"||k==="arrowright"||k==="j"||k==="l"){
+    var dir=(k==="arrowleft"||k==="j")?-10:10;
+    if(directo){ pVideo.currentTime=Math.max(0,Math.min(pVideo.duration||0,pVideo.currentTime+dir)); hecho(); }
+    else if(yt){ var t=Math.max(0,_yt.t+dir); if(_yt.d>0)t=Math.min(_yt.d-1,t); _yt.t=t; _ytCmd("seekTo",[t,true]); hecho((dir<0?"⏪ ":"⏩ ")+_fmtSeg(t)); }
+    return;
   }
-  // F = pantalla completa
-  if(e.key==="f"||e.key==="F"){ if(pWrap.classList.contains("active")) pantallaCompleta(); }
+  if((k==="arrowup"||k==="arrowdown") && directo){
+    pVideo.volume=Math.max(0,Math.min(1,pVideo.volume+(k==="arrowup"?0.1:-0.1)));
+    hecho("🔊 "+Math.round(pVideo.volume*100)+"%");
+    return;
+  }
+  if(k==="m"){
+    if(directo){ pVideo.muted=!pVideo.muted; hecho(pVideo.muted?"🔇 Silenciado":"🔊 Con sonido"); }
+    else if(yt){ _ytCmd(_yt.mute?"unMute":"mute"); _yt.mute=!_yt.mute; hecho(_yt.mute?"🔇 Silenciado":"🔊 Con sonido"); }
+    return;
+  }
+  if(k==="f"){ hecho(); if(document.fullscreenElement){ try{document.exitFullscreen();}catch(x){} } else pantallaCompleta(); return; }
+  if(k==="n" && e.shiftKey===false && _siguienteItem()){ hecho(); _cancelarSiguiente(); siguienteVideo(); return; }
 });
 
 window.cambiarVelocidad=function(){
@@ -5827,18 +6028,22 @@ try{
     if(_pl&&_pl.thumb)_thumb=_pl.thumb;
   }
 }catch(e){}
+_limpiarTimersPlayer();
 vidActual=vid;
+var _pr=progVid(vid),_desde=_segInicio(vid);
 pVideo.style.display="none";pFrame.style.display="block";pLink.style.display="inline";
-pTitle.textContent=_tit;pErr.style.display="none";pErrLink.href="https://www.youtube.com/watch?v="+vid;
-pFrame.src="https://www.youtube-nocookie.com/embed/"+vid+"?autoplay=1&rel=0&modestbranding=1&fs=1&playsinline=1";
+pTitle.textContent=_tit;pErr.style.display="none";pErrLink.href="https://www.youtube.com/watch?v="+vid;pErrLink.textContent="▶ Abrir en YouTube";
+pFrame.src="https://www.youtube-nocookie.com/embed/"+vid+"?autoplay=1&rel=0&modestbranding=1&fs=1&playsinline=1&enablejsapi=1&origin="+encodeURIComponent(window.location.origin)+(_desde>0?"&start="+_desde:"");
+if(_desde>30)toast("⏯️ Retomando desde "+_fmtSeg(_desde),"#f1c40f");
 pLink.href="https://www.youtube.com/watch?v="+vid;pWrap.classList.add("active");
+modoReproduccion(true);
 cargarReacciones(vid);
 mostrarYTBtn(vid);
 _ytBloqueado=false;
 comprobarVideo(vid);
-guardarP(vid,_tit,2,_thumb);
+guardarP(vid,_tit,Math.max(2,_pr),_thumb);
 iniciarProg();
-setTimeout(function(){mostrarProxyBtn();mostrarInvidiousBtn();mostrarDirectoBtn();mostrarSpeedBtn();mostrarPipBtn();mostrarSigBtn();mostrarTurboBtn();},2000);
+_timerBotones=setTimeout(function(){if(!pWrap.classList.contains("active"))return;mostrarProxyBtn();mostrarInvidiousBtn();mostrarDirectoBtn();mostrarSpeedBtn();mostrarPipBtn();mostrarSigBtn();mostrarTurboBtn();},2000);
 // Auto-fallback: si el embed de YouTube no funciona, probar stream directo y después Invidious
 if(window._autoSwitchTimer)clearTimeout(window._autoSwitchTimer);
 window._autoSwitchTimer=setTimeout(function(){
