@@ -1,4 +1,4 @@
-var CACHE = "vh-v29";
+var CACHE = "vh-v30";
 var OFFLINE_URL = "/offline.html";
 // Optimización de tamaño/velocidad: solo se precachean los archivos críticos de
 // arranque. El resto (paneles, emuladores, herramientas) se cachea bajo demanda

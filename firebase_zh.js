@@ -27,6 +27,9 @@
   if(window.__zhSwAutoReload) return;
   window.__zhSwAutoReload = true;
   if(!('serviceWorker' in navigator)) return;
+  // En la primera visita no hay SW controlando: cuando el nuevo toma control
+  // (clients.claim) no es una version nueva, asi que no mostramos el cartel.
+  var habiaSW = !!navigator.serviceWorker.controller;
 
   function mostrarAvisoActualizacion(){
     if(document.getElementById('__zh_update_toast')) return;
@@ -63,6 +66,7 @@
   }
 
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!habiaSW){ habiaSW = true; return; }
     // Si la pestaña recién se abrió (todavía no hay contenido cargado por el usuario)
     // no hace falta molestar con el cartel, se puede recargar directo.
     if(document.visibilityState === 'hidden'){ window.location.reload(); return; }
