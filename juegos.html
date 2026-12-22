@@ -92,6 +92,7 @@ var canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d'
 var rankingDiv = document.getElementById('ranking');
 
 var JUEGOS = [
+    {id:'billar', ico:'🎱', nom:'Billar', desc:'8 bolas contra la máquina, de a dos, contrarreloj y retos', pl:'PC+Android'},
     {id:'tetris', ico:'🧱', nom:'Tetris', desc:'Armá filas completas con las piezas', pl:'PC+Android'},
     {id:'snake', ico:'🐍', nom:'Snake', desc:'Atrapá la comida sin chocar', pl:'PC+Android'},
     {id:'minar', ico:'⛏️', nom:'MinaHack', desc:'Miná con un botón y mejorá tu equipo', pl:'PC+Android'},
@@ -206,6 +207,7 @@ function mostrarRanking(juego) {
 }
 
 function iniciarJuego(id) {
+    if (id === 'billar') { location.href = '/billar.html'; return; }
     if (id === 'poli') { location.href = '/poli.html'; return; }
     if (id === 'minar') { location.href = '/minar.html'; return; }
     juegoActual = id; puntaje = 0; record = 0;
