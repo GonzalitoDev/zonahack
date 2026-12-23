@@ -405,7 +405,11 @@
     infoExtra(p).then(function (inf) {
       if (fichaActual !== p) return;
       inf = inf || {};
-      if (inf.poster) $("fichaPoster").style.backgroundImage = "url(\"" + inf.poster + "\")";
+      if (inf.poster) {
+        var prueba = new Image();
+        prueba.onload = function () { if (fichaActual === p) $("fichaPoster").style.backgroundImage = "url(\"" + inf.poster + "\")"; };
+        prueba.src = inf.poster;
+      }
       if (inf.es && norm(inf.es) !== norm(p.t)) {
         $("fichaTitulo").textContent = inf.es;
         $("fichaOrig").textContent = "Título original: " + p.t;
