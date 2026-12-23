@@ -15,7 +15,7 @@ G = {
  'musical': ['musical'],
 }
 BAD = re.compile(r'mst3k|rifftrax|cinematic titanic|trailer|mystery science|riff|nudist|naked|sex|exploitation|dubbed|grindhouse|burlesque|strip|podcast', re.I)
-seen = set(); items = []
+seen_y = {}; items = []
 for x in docs:
     lic = str(x.get('licenseurl',''))
     if 'publicdomain' not in lic: continue
@@ -33,6 +33,12 @@ for x in docs:
     t = t.replace('\" ', '\"').replace(' \"', ' \"')
     t = t.replace('_', ' ')
     t = re.sub(r'\s*DVD quality\s*', ' ', t, flags=re.I).strip()
+    t = re.sub(r'\(\s+', '(', t); t = re.sub(r'\s+\)', ')', t)
+    t = re.sub(r'\s*\((complete|restored|full|clearer)[^)]*\)', '', t, flags=re.I)
+    for _ in range(2): t = re.sub(r'\s*\(\d{4}\)\s*$', '', t).strip()
+    t = re.sub(r'\s+-\s+John Wayne$', '', t)
+    m = re.match(r'^Charlie Chaplin\'?s\s*"?\s*(.+?)"?$', t)
+    if m: t = 'Chaplin: ' + m.group(1).strip().strip('"')
     if not t or BAD.search(t) or BAD.search(x['identifier']): continue
     s = x.get('subject', []); s = [s] if isinstance(s, str) else s
     sl = ' | '.join(str(a).lower() for a in s)
@@ -45,9 +51,9 @@ for x in docs:
     desc = html.unescape(re.sub(r'<[^>]+>', ' ', str(desc)))
     desc = re.sub(r'\s+', ' ', desc).strip()
     if len(desc) > 260: desc = desc[:257].rsplit(' ', 1)[0] + '…'
-    key = re.sub(r'[^a-z0-9]', '', t.lower()) + str(y)
-    if key in seen: continue
-    seen.add(key)
+    key = re.sub(r'[^a-z0-9]', '', t.lower())
+    if any(abs(y - yy) <= 2 for yy in seen_y.get(key, [])): continue
+    seen_y.setdefault(key, []).append(y)
     rt = str(x.get('runtime', '') or '')
     if isinstance(x.get('runtime'), list): rt = str(x['runtime'][0])
     items.append({'i': x['identifier'], 't': t, 'y': y, 'g': gs, 'd': desc, 'r': rt[:12]})

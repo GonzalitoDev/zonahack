@@ -28,7 +28,7 @@
   var DESTACADAS = [
     { i: "Night.Of.The.Living.Dead_1080p", txt: "Siete desconocidos se encierran en una casa de campo mientras afuera los muertos se levantan. George A. Romero inventó el zombi moderno con plata prestada y una cámara en blanco y negro." },
     { i: "his_girl_friday", txt: "Cary Grant y Rosalind Russell hablan más rápido que una ametralladora. Un editor de diario hace lo imposible para que su ex esposa no deje el oficio, y de paso no se case con otro." },
-    { i: "Nosferatu", txt: "El vampiro que hizo escuela, cien años antes de que existieran los efectos digitales. F. W. Murnau filmó sombras que todavía dan miedo." },
+    { i: "Nosferatu_DVD_quality", txt: "El vampiro que hizo escuela, cien años antes de que existieran los efectos digitales. F. W. Murnau filmó sombras que todavía dan miedo." },
     { i: "The_General_Buster_Keaton", txt: "Buster Keaton persigue una locomotora robada en plena Guerra Civil y hace las acrobacias él mismo, sin dobles y sin cambiar la cara." },
     { i: "CarnivalofSouls", txt: "Una mujer sobrevive a un accidente y empieza a ver a un hombre pálido que la sigue a todas partes. Poca plata, un órgano de iglesia y una atmósfera que después copió medio Hollywood." },
     { i: "Detour", txt: "Un pianista hace dedo hasta Los Ángeles y en el camino todo sale mal. Cine negro filmado en menos de una semana que terminó siendo un clásico." },
