@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Cyber Division · ZonaHack</title>
+<meta name="description" content="Academia de ciberseguridad de ZonaHack: cursos en español, herramientas que funcionan en el navegador, laboratorios simulados, desafíos CTF y una terminal para practicar.">
+<meta name="theme-color" content="#070b12">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon_96.png" type="image/png">
+<link rel="preload" href="/cine-archivo-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/cine-plexmono-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/cyber.css?v=1">
+</head>
+<body>
+<a class="skip" href="#vista">Saltar al contenido</a>
+<div class="fondo" aria-hidden="true"></div>
+
+<header class="barra">
+  <a class="marca" href="#/" aria-label="Cyber Division, inicio">
+    <span class="marca-zh">ZONAHACK</span><span class="marca-sep">//</span><span class="marca-cd">CYBER DIVISION</span>
+  </a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Menú</button>
+  <nav class="nav" id="nav" aria-label="Secciones">
+    <a href="#/" data-sec="inicio">Panel</a>
+    <a href="#/academia" data-sec="academia">Academia</a>
+    <a href="#/tools" data-sec="tools">Cyber Tools</a>
+    <a href="#/lab" data-sec="lab">Cyber Lab</a>
+    <a href="#/ctf" data-sec="ctf">CTF</a>
+    <a href="#/terminal" data-sec="terminal">Terminal</a>
+    <a href="#/biblio" data-sec="biblio">Biblioteca</a>
+    <a href="#/perfil" data-sec="perfil" class="nav-perfil"><span id="navNivel">Nivel 1</span><span class="nav-xp" id="navXp">0 XP</span></a>
+  </nav>
+  <a class="volver" href="/">Volver a ZonaHack</a>
+</header>
+
+<main id="vista" tabindex="-1"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="pie">
+  <p>Cyber Division es una sección educativa de ZonaHack. Los laboratorios y desafíos usan datos ficticios y corren aislados en tu navegador. Practicá técnicas ofensivas solo en sistemas propios o con autorización por escrito.</p>
+  <p class="pie-mono">El progreso se guarda en este navegador. <a href="#/perfil">Exportar o borrar mis datos</a></p>
+</footer>
+
+<script src="/zh_auth.js"></script>
+<script src="/firebase_zh.js"></script>
+<script src="/cyber_cursos_a.js?v=1"></script>
+<script src="/cyber_cursos_b.js?v=1"></script>
+<script src="/cyber_cursos_c.js?v=1"></script>
+<script src="/cyber_biblioteca.js?v=1"></script>
+<script src="/cyber.js?v=1"></script>
+<script src="/cyber_tools.js?v=1"></script>
+<script src="/cyber_lab.js?v=1"></script>
+<script src="/cyber_ctf.js?v=1"></script>
+<script src="/cyber_terminal.js?v=1"></script>
+<script>ZHC.iniciar();</script>
+</body>
+</html>
