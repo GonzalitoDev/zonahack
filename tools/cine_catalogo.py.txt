@@ -70,6 +70,9 @@ for x in docs:
     cols = x.get('collection', []); cols = [cols] if isinstance(cols, str) else cols
     gs = [k for k, ws in G.items() if any(w in sl for w in ws)]
     if 'classic_cartoons' in cols and 'animacion' not in gs: gs.append('animacion')
+    # Películas con actores de Helen Kane: el tag 'betty boop' las metía como dibujos
+    FIJOS = {'DangerousNanMcgrew1930': ['comedia','musical'], 'NothingButTheTruth1929': ['comedia']}
+    if x['identifier'] in FIJOS: gs = list(FIJOS[x['identifier']])
     if 'SciFi_Horror' in cols and not ({'scifi','terror'} & set(gs)): gs.append('terror' if re.search(r'horror|terror|ghost|zombie|vampire|monster', sl + t.lower()) else 'scifi')
     if 'film_noir' in cols and 'policial' not in gs: gs.append('policial')
     if 'Comedy_Films' in cols and 'comedia' not in gs: gs.append('comedia')
