@@ -45,3 +45,7 @@ Claude outputs
 run_ai_center.bat
 chinese_ai_providers.json
 Nuevo Documento de texto (2).txt
+
+# Servicio del importador de películas: es un proyecto de Vercel aparte
+# (zonahack-importador). El sitio principal solo lo llama por /api/importador.
+importador-api

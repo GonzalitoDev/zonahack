@@ -6,7 +6,7 @@ const { verificarAdmin } = require("./auth");
 const { permitir } = require("./limite");
 const { crearAlmacen } = require("./almacen");
 const { validarUrl } = require("./red");
-const { dominioRegistrable } = require("./plataformas");
+const { dominioRegistrable, NO_AUTORIZADOS, SERVIDORES_SIN_LICENCIA } = require("./plataformas");
 
 const VERSION = "1.0.0";
 const PLATAFORMAS_EMBED = new Set(["youtube", "vimeo", "dailymotion", "internet_archive", "wikimedia_commons"]);
@@ -71,7 +71,10 @@ function embedDe(rep) {
 function filaDesdeAnalisis(a, edic, modo, usuario) {
   const f = a.ficha || {};
   const e = edic || {};
-  const rep = reproductorSeguro(a.reproductor);
+  // El reproductor se guarda como candidato si la plataforma lo ofrece; el
+  // catálogo público solo lo usa con estado VERIFICADO y modo reproducción.
+  const rep = a.reproductor && a.reproductor.tipo ? reproductorSeguro(Object.assign({}, a.reproductor, { disponible: true })) : null;
+  const repListo = a.estado === "verificado" && a.reproductor && a.reproductor.disponible && rep;
   const auto = a.estado === "verificado" && a.base;
   return {
     titulo: txt(e.titulo, 200) || txt(f.titulo, 200) || "Sin título",
@@ -95,7 +98,7 @@ function filaDesdeAnalisis(a, edic, modo, usuario) {
     dominio: txt(a.dominio, 120),
     enlace_original: txt(a.enlaceOriginal || a.url, 2000),
     estado: a.estado,
-    modo: modo === "reproduccion" && a.estado === "verificado" && rep ? "reproduccion" : "ficha",
+    modo: modo === "reproduccion" && repListo ? "reproduccion" : "ficha",
     reproductor: rep,
     base_legal_tipo: auto ? txt(a.base.tipo, 40) : null,
     base_legal_texto: auto ? txt(a.base.texto, 500) : null,
@@ -180,7 +183,7 @@ async function manejar(req, cuerpo, env, deps) {
   const necesitaAlmacen = () => almacen ? null : err(503, "El importador todavía no tiene base de datos: falta cargar SUPABASE_SERVICE_KEY en el servicio y correr supabase.sql. El análisis funciona igual.");
   const fuentesAdmin = async () => almacen ? (await almacen.fuentes().catch(() => [])) : [];
 
-  if (accion === "sesion") return ok({ usuario, via: quien.via, almacen: !!almacen, almacenTipo: almacen ? almacen.tipo : null, youtubeLicencias: !!env.YOUTUBE_API_KEY, version: VERSION, basesManuales: BASES_MANUALES });
+  if (accion === "sesion") return ok({ usuario, via: quien.via, almacen: !!almacen, almacenTipo: almacen ? almacen.tipo : null, youtubeLicencias: !!env.YOUTUBE_API_KEY, version: VERSION, basesManuales: BASES_MANUALES, listaFija: NO_AUTORIZADOS.concat(SERVIDORES_SIN_LICENCIA) });
 
   if (accion === "analizar") return POST(async () => {
     const l = permitir("an:" + usuario, 12, 60000);
@@ -315,7 +318,7 @@ async function manejar(req, cuerpo, env, deps) {
     const a = await analizar(p.enlace_original, { env, fuentes: await fuentesAdmin(), titulo: p.titulo_original || p.titulo, anio: p.anio });
     if (!a.ok) return err(422, "No pude volver a consultar la fuente: " + a.error);
     if (a.estado === "no_autorizado") return err(409, "La plataforma ya no permite integrar este video: " + (a.motivos[0] || ""));
-    const rep = reproductorSeguro(Object.assign({}, a.reproductor, { disponible: true })) || p.reproductor;
+    const rep = (a.reproductor && a.reproductor.tipo ? reproductorSeguro(Object.assign({}, a.reproductor, { disponible: true })) : null) || p.reproductor;
     const c = {
       estado: "verificado", base_legal_tipo: tipo, base_legal_texto: BASES_MANUALES[tipo] + ". " + detalle, evidencia_url: evidencia,
       verificacion: "manual", verificado_por: usuario, verificado_en: new Date().toISOString(), motivo_rechazo: null,

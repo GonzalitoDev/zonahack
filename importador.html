@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Importador · ZonaHack Movies</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07080d">
+<link rel="icon" href="/icon_96.png" type="image/png">
+<link rel="preload" href="/cine-archivo-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/importador.css?v=1">
+<script src="/zh_auth.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <a class="marca" href="/cine" aria-label="Volver a ZonaHack Movies">
+    <span class="marca-zh">ZonaHack</span><span class="marca-mv">Movies</span><span class="marca-sub">Importador</span>
+  </a>
+  <nav class="tabs" id="tabs" aria-label="Secciones del importador" hidden>
+    <button type="button" data-tab="analizar" class="activo">Analizar</button>
+    <button type="button" data-tab="catalogo">Películas</button>
+    <button type="button" data-tab="licencias">Licencias</button>
+    <button type="button" data-tab="fuentes">Fuentes</button>
+    <button type="button" data-tab="historial">Historial</button>
+  </nav>
+  <p class="quien" id="quien"></p>
+</header>
+
+<main id="contenido">
+  <section class="bloqueo" id="bloqueo">
+    <h1>Panel del importador</h1>
+    <p id="bloqueoTxt">Comprobando tu sesión…</p>
+    <p class="bloqueo-acc" id="bloqueoAcc" hidden><a class="btn btn-pri" href="/login.html?next=/cine/importar">Iniciar sesión</a></p>
+    <details class="clave" id="claveBox" hidden>
+      <summary>Entrar con la clave de servicio</summary>
+      <p>Solo si cargaste IMPORTADOR_ADMIN_KEY en el servicio. Se guarda en esta pestaña y se borra al cerrarla.</p>
+      <form id="claveForm">
+        <label class="sr" for="claveIn">Clave de servicio</label>
+        <input id="claveIn" type="password" autocomplete="off" minlength="24" required placeholder="Clave de servicio">
+        <button class="btn btn-sec" type="submit">Entrar</button>
+      </form>
+    </details>
+  </section>
+
+  <div class="avisos" id="avisoAlmacen" hidden></div>
+
+  <!-- ===== ANALIZAR ===== -->
+  <section class="vista" id="vista-analizar" hidden>
+    <form class="pegar" id="formAnalizar" autocomplete="off">
+      <h1 class="pegar-t">Pegá un enlace y te armo la ficha</h1>
+      <p class="pegar-sub">YouTube, Vimeo, Dailymotion, Internet Archive, Wikimedia Commons o cualquier página de cine. Solo se reproduce lo que tiene permiso comprobado.</p>
+      <div class="pegar-fila">
+        <label class="sr" for="url">Enlace</label>
+        <input id="url" type="url" inputmode="url" required maxlength="2048" placeholder="https://archive.org/details/…" spellcheck="false">
+        <button class="btn btn-pri" id="btnAnalizar" type="submit">Analizar enlace</button>
+      </div>
+      <details class="corregir">
+        <summary>Buscar la ficha con otro título</summary>
+        <div class="corregir-fila">
+          <label>Título <input id="tituloBusca" type="text" maxlength="200" placeholder="Por ejemplo: Nosferatu"></label>
+          <label>Año <input id="anioBusca" type="number" min="1880" max="2100" placeholder="1922"></label>
+        </div>
+      </details>
+    </form>
+    <div id="resultado" aria-live="polite"></div>
+  </section>
+
+  <!-- ===== PELÍCULAS ===== -->
+  <section class="vista" id="vista-catalogo" hidden>
+    <div class="barra">
+      <div class="filtros" role="group" aria-label="Filtrar por estado">
+        <button type="button" data-estado="" class="activo">Todas <span data-n=""></span></button>
+        <button type="button" data-estado="verificado">Verificadas <span data-n="verificado"></span></button>
+        <button type="button" data-estado="pendiente">Pendientes <span data-n="pendiente"></span></button>
+        <button type="button" data-estado="no_autorizado">Rechazadas o no autorizadas <span data-n="no_autorizado"></span></button>
+      </div>
+      <label class="sr" for="buscaPeli">Buscar</label>
+      <input id="buscaPeli" type="search" placeholder="Buscar por título, año o fuente">
+    </div>
+    <div class="grilla" id="grilla"></div>
+  </section>
+
+  <!-- ===== LICENCIAS ===== -->
+  <section class="vista" id="vista-licencias" hidden>
+    <h2 class="sec-t">Licencias y permisos</h2>
+    <p class="sec-sub">Todo lo que se puede ver en ZonaHack Movies y en qué se apoya. Si una licencia tiene fecha de vencimiento, la película deja de mostrarse ese día.</p>
+    <div class="tabla-envoltura"><table class="tabla" id="tablaLic"><thead><tr><th>Película</th><th>Base legal</th><th>Prueba</th><th>Verificó</th><th>Vence</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ===== FUENTES ===== -->
+  <section class="vista" id="vista-fuentes" hidden>
+    <h2 class="sec-t">Fuentes</h2>
+    <p class="sec-sub">Marcá dominios como bloqueados (no se les pide nada), autorizados (se leen sus datos, igual que cualquier página) o en revisión. Cuevana y los sitios de la lista fija del servidor quedan siempre bloqueados.</p>
+    <form class="form-fuente" id="formFuente">
+      <label>Dominio <input name="dominio" required maxlength="253" placeholder="ejemplo.com"></label>
+      <label>Nombre <input name="nombre" maxlength="80" placeholder="Opcional"></label>
+      <label>Estado
+        <select name="estado" required>
+          <option value="bloqueada">Bloqueada</option>
+          <option value="revisar">En revisión</option>
+          <option value="autorizada">Autorizada</option>
+        </select>
+      </label>
+      <label class="ancho">Notas <input name="notas" maxlength="500" placeholder="Por qué, quién lo dijo, enlace al permiso…"></label>
+      <button class="btn btn-pri" type="submit">Guardar fuente</button>
+    </form>
+    <div class="tabla-envoltura"><table class="tabla" id="tablaFuentes"><thead><tr><th>Dominio</th><th>Estado</th><th>Notas</th><th></th></tr></thead><tbody></tbody></table></div>
+    <details class="fijas">
+      <summary>Ver la lista fija de sitios bloqueados</summary>
+      <p id="listaFija"></p>
+    </details>
+  </section>
+
+  <!-- ===== HISTORIAL ===== -->
+  <section class="vista" id="vista-historial" hidden>
+    <h2 class="sec-t">Enlaces analizados</h2>
+    <p class="sec-sub">Los últimos 150 análisis, con quién los hizo. La IP se guarda como huella, nunca en claro.</p>
+    <div class="tabla-envoltura"><table class="tabla" id="tablaHist"><thead><tr><th>Fecha</th><th>Enlace</th><th>Plataforma</th><th>Resultado</th><th>Usuario</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<div class="panel-lateral" id="detalle" role="dialog" aria-modal="true" aria-labelledby="detTitulo" hidden>
+  <div class="panel-fondo" id="detFondo"></div>
+  <div class="panel-cuerpo" id="detCuerpo"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/importador.js?v=1"></script>
+</body>
+</html>

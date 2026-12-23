@@ -123,13 +123,16 @@
     img.loading = "lazy";
     img.decoding = "async";
     img.alt = "";
-    var guardado = lsGet(K_INFO + p.i, null);
-    img.src = guardado && guardado.poster ? guardado.poster : imgIA(p.i);
+    var guardado = p.ext ? null : lsGet(K_INFO + p.i, null);
     img.onerror = function () {
-      if (img.src.indexOf("archive.org") < 0) { img.src = imgIA(p.i); return; }
+      if (!p.ext && img.src.indexOf("archive.org") < 0) { img.src = imgIA(p.i); return; }
       img.remove(); b.insertBefore(el("span", "sin-img", p.t), b.firstChild);
     };
-    b.appendChild(img);
+    if (p.ext && !p.poster) b.appendChild(el("span", "sin-img", p.t));
+    else {
+      img.src = p.ext ? p.poster : (guardado && guardado.poster ? guardado.poster : imgIA(p.i));
+      b.appendChild(img);
+    }
     var pie = el("span", "tarjeta-pie");
     pie.appendChild(el("span", "tarjeta-t", p.t));
     var dato = String(p.y);
@@ -202,6 +205,7 @@
     }));
     var ml = lista().map(function (id) { return POR_ID[id]; }).filter(Boolean);
     nodos.push(carril("Mi lista", ml, { verTodo: "#mi-lista" }));
+    nodos.push(carril("Recién agregadas, con derechos comprobados", IMPORTADAS.slice(0, 30)));
     nodos.push(carril("Lo más visto en Internet Archive", CAT.slice(0, 24), { verTodo: "#explorar" }));
     GENEROS.forEach(function (g) {
       var pelis = CAT.filter(function (p) { return p.g.indexOf(g.k) >= 0; });
@@ -393,6 +397,7 @@
   function abrirFicha(id, cola, sinHash) {
     var p = POR_ID[id];
     if (!p) return;
+    if (p.ext) return abrirFichaImportada(p, cola, sinHash);
     fichaActual = p;
     fichaCola = cola || null;
     if ($("ficha").hidden) focoAntes = document.activeElement;
@@ -588,6 +593,11 @@
     V.load();
     estado([el("p", null, "Pidiendo el video a Internet Archive…")]);
     despertar();
+    if (p && p.ext) {
+      reproducirImportada(p, n, opts);
+      if (!opts.sinFoco) $("repCerrar").focus();
+      return;
+    }
     archivoVideo(id).then(function (nombre) {
       if (n !== rep.cargaN) return;
       if (!nombre) throw new Error("sin mp4");
@@ -611,8 +621,9 @@
     if (!opts.sinFoco) $("repCerrar").focus();
   }
   function errorVideo() {
-    var a = el("a", "btn btn-sec", "Abrir en archive.org");
-    a.href = urlIA(rep.id); a.target = "_blank"; a.rel = "noopener";
+    var pe = POR_ID[rep.id];
+    var a = el("a", "btn btn-sec", pe && pe.ext ? "Abrir en " + (pe.fuente || "la fuente") : "Abrir en archive.org");
+    a.href = pe && pe.ext ? (pe.orig || "/cine") : urlIA(rep.id); a.target = "_blank"; a.rel = "noopener";
     var p1 = el("p"); p1.appendChild(el("b", null, "Este video no arrancó."));
     estado([p1, el("p", null, "Internet Archive a veces tarda o está caído. Probá de nuevo en un rato o miralo directo allá."), a]);
   }
@@ -696,6 +707,10 @@
     V.pause();
     V.removeAttribute("src");
     V.load();
+    var M = $("repMarco");
+    if (M) { M.removeAttribute("src"); M.hidden = true; }
+    V.hidden = false;
+    $("reproductor").classList.remove("con-marco");
     $("reproductor").hidden = true;
     $("reproductor").classList.remove("quieto");
     estado(null);
@@ -1002,11 +1017,145 @@
   $("fichaFondo").onclick = function () { cerrarFicha(); };
   window.addEventListener("pagehide", guardarAhora);
 
+
+  /* ---------- películas agregadas con el importador ----------
+     Vienen de /api/importador?accion=catalogo, que solo devuelve lo VERIFICADO.
+     El reproductor (si lo hay) es el oficial de la plataforma y lo arma el servidor. */
+  var IMPORTADAS = [];
+  var CLAVE_GENERO = [
+    [/terror|horror|miedo/i, "terror"], [/polic|negro|noir|crimen|suspenso|thriller/i, "policial"], [/comedia|comedy/i, "comedia"],
+    [/western|oeste/i, "western"], [/ciencia ficci|sci-?fi|science fiction/i, "scifi"], [/mudo|silent/i, "mudo"],
+    [/acci[oó]n|aventura|adventure|action/i, "accion"], [/romance|rom[aá]ntic/i, "romance"], [/drama/i, "drama"],
+    [/b[eé]lic|guerra|war/i, "guerra"], [/musical/i, "musical"], [/anima|dibujo|cartoon/i, "animacion"]
+  ];
+  function clavesGenero(lista) {
+    var out = [];
+    (lista || []).forEach(function (g) {
+      CLAVE_GENERO.forEach(function (c) { if (c[0].test(g) && out.indexOf(c[1]) < 0) out.push(c[1]); });
+    });
+    return out;
+  }
+  function esHttps(u) { return /^https:\/\//i.test(String(u || "")); }
+  function cargarImportadas() {
+    if (!window.fetch) return;
+    pedirJSON("/api/importador?accion=catalogo", 10000).then(function (r) {
+      var lista = (r && r.ok && r.peliculas) || [];
+      var nuevas = [];
+      lista.forEach(function (x) {
+        var emb = x.reproductor && esHttps(x.reproductor.src) ? x.reproductor : null;
+        if (emb && emb.tipo === "archive" && POR_ID[emb.id]) return; // ya está en el catálogo fijo
+        var p = {
+          i: "imp-" + x.id, t: String(x.titulo || "Sin título"), y: +x.anio || "", g: clavesGenero(x.generos), gl: x.generos || [],
+          r: x.duracionMin ? x.duracionMin + " min" : "", ext: true, rank: CAT.length + nuevas.length,
+          poster: x.poster && esHttps(x.poster.url) ? x.poster.url : "", posterFuente: x.poster && x.poster.fuente,
+          sin: x.sinopsis || "", sinFuente: x.sinopsisFuente || "", sinUrl: esHttps(x.sinopsisUrl) ? x.sinopsisUrl : "",
+          tOrig: x.tituloOriginal || "", dir: x.director || "", idioma: x.idioma || "", subs: x.subtitulos || [],
+          fuente: (x.fuente && x.fuente.nombre) || "", autor: x.fuente && x.fuente.autor, orig: esHttps(x.enlaceOriginal) ? x.enlaceOriginal : "",
+          lic: x.licencia || {}, emb: emb
+        };
+        nuevas.push(p);
+      });
+      if (!nuevas.length) return;
+      nuevas.forEach(function (p) { CAT.push(p); POR_ID[p.i] = p; IMPORTADAS.push(p); });
+      $("pieTotal").textContent = CAT.length;
+      pintarFilas();
+      if (/^#peli\/imp-/.test(location.hash)) ruta();
+    }, function () { /* sin servicio del importador: el catálogo fijo sigue andando */ });
+  }
+  function abrirFichaImportada(p, cola, sinHash) {
+    fichaActual = p;
+    fichaCola = cola || null;
+    if ($("ficha").hidden) focoAntes = document.activeElement;
+    $("fichaFondo").hidden = false;
+    $("ficha").hidden = false;
+    document.body.style.overflow = "hidden";
+    $("ficha").scrollTop = 0;
+    $("fichaDato").textContent = [p.y, duracionTxt(p.r), (p.gl || []).slice(0, 2).join(" · ")].filter(Boolean).join("  ·  ");
+    $("fichaTitulo").textContent = p.t;
+    $("fichaOrig").textContent = p.tOrig && norm(p.tOrig) !== norm(p.t) ? "Título original: " + p.tOrig : "";
+    $("fichaPoster").style.backgroundImage = p.poster ? "url(\"" + p.poster.replace(/["\\]/g, "") + "\")" : "none";
+    var sin = $("fichaSinopsis");
+    sin.classList.remove("cargando");
+    sin.textContent = p.sin || "Todavía no hay una sinopsis para esta película.";
+    var fuente = $("fichaFuente");
+    fuente.textContent = "";
+    if (p.sin && p.sinFuente) {
+      fuente.appendChild(document.createTextNode("Sinopsis: "));
+      if (p.sinUrl) { var a = el("a", null, p.sinFuente); a.href = p.sinUrl; a.target = "_blank"; a.rel = "noopener"; fuente.appendChild(a); }
+      else fuente.appendChild(document.createTextNode(p.sinFuente));
+    }
+    var dl = $("fichaDatos");
+    dl.textContent = "";
+    var fila = function (k, v) {
+      if (!v) return;
+      dl.appendChild(el("dt", null, k));
+      var dd = el("dd");
+      if (v.nodeType) dd.appendChild(v); else dd.textContent = v;
+      dl.appendChild(dd);
+    };
+    fila("Año", p.y ? String(p.y) : "");
+    fila("Duración", duracionTxt(p.r));
+    fila("Dirección", p.dir);
+    fila("Género", (p.gl || []).join(", "));
+    fila("Idioma", p.idioma);
+    fila("Subtítulos", (p.subs || []).join(", "));
+    if (p.lic && p.lic.texto) {
+      var lic = el("span", null, p.lic.texto + " ");
+      if (esHttps(p.lic.evidencia)) { var ev = el("a", null, "Ver la prueba"); ev.href = p.lic.evidencia; ev.target = "_blank"; ev.rel = "noopener"; lic.appendChild(ev); }
+      fila("Derechos", lic);
+    }
+    if (p.orig) { var o = el("a", null, p.fuente || p.orig); o.href = p.orig; o.target = "_blank"; o.rel = "noopener"; fila("Fuente", o); }
+    if (p.autor) fila("Publicado por", p.autor);
+    var b = $("fichaVer");
+    $("fichaProgreso").hidden = true;
+    if (p.emb) {
+      var pr = progreso()[p.i];
+      b.textContent = pr && p.emb.tipo !== "iframe" ? "Seguir desde " + tiempo(pr.t) : "Ver ahora";
+      b.onclick = function () { reproducir(p.i, { cola: fichaCola }); };
+    } else {
+      b.textContent = p.fuente ? "Ver en " + p.fuente : "Ver en la fuente original";
+      b.onclick = function () { if (p.orig) window.open(p.orig, "_blank", "noopener"); };
+    }
+    pintarBotonLista(p);
+    $("fichaTrailer").hidden = true;
+    pintarSimilares(p);
+    if (!sinHash) history.replaceState(null, "", "#peli/" + encodeURIComponent(p.i));
+    $("fichaCerrar").focus();
+  }
+  function reproducirImportada(p, n, opts) {
+    var e = p.emb;
+    if (!e) { errorVideo(); return; }
+    if (e.tipo === "iframe") {
+      // Reproductor oficial de la plataforma (YouTube, Vimeo o Dailymotion), sin tocarlo.
+      var M = $("repMarco");
+      V.hidden = true;
+      $("reproductor").classList.add("con-marco");
+      M.hidden = false;
+      M.src = e.src;
+      estado(null);
+      return;
+    }
+    V.src = e.src;
+    var pr = !opts.desdeCero ? progreso()[p.i] : null;
+    V.addEventListener("loadedmetadata", function alCargar() {
+      V.removeEventListener("loadedmetadata", alCargar);
+      if (n !== rep.cargaN) return;
+      estado(null);
+      if (pr && pr.t > 15 && V.duration && pr.t < V.duration - 60) {
+        V.currentTime = pr.t;
+        aviso("Seguís desde " + tiempo(pr.t), "Empezar de cero", function () { V.currentTime = 0; V.play(); });
+      }
+    });
+    var pl = V.play();
+    if (pl && pl.catch) pl.catch(function () {});
+  }
+
   /* ---------- arranque ---------- */
   $("pieTotal").textContent = CAT.length;
   armarFiltros();
   pintarFilas();
   mostrarHero(Math.floor(Date.now() / 86400000) % Math.max(1, DESTACADAS.length));
   ruta();
+  cargarImportadas();
   window.ZHCine = { reproducir: reproducir, abrirFicha: abrirFicha, catalogo: CAT };
 })();

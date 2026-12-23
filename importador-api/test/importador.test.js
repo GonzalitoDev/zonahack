@@ -255,3 +255,19 @@ test("sitio genérico: lee metadatos y detecta reproductores sin devolver sus en
   assert.deepEqual(hostsDeReproductores(html, "https://sitio.com/x"), ["streamtape.com", "youtube.com"]);
   assert.deepEqual(oficialesEnPagina(html, "https://sitio.com/x"), [{ plataforma: "YouTube", url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ" }]);
 });
+
+test("IA sin licencia declarada: el reproductor queda como candidato y se habilita al verificar a mano", async () => {
+  const f = await pedir("POST", "importar", { url: "https://archive.org/details/sin_licencia", modo: "ficha" });
+  assert.equal(f.status, 201);
+  assert.equal(f.cuerpo.pelicula.estado, "pendiente");
+  assert.equal(f.cuerpo.pelicula.reproductor.tipo, "archive");
+  assert.equal((await pedir("GET", "catalogo", null, {})).cuerpo.peliculas.length, 0, "pendiente no se publica");
+  const v = await pedir("POST", "verificar", { id: f.cuerpo.pelicula.id, base_tipo: "dominio_publico", evidencia_url: "https://www.copyright.gov/registro", detalle: "No se renovó el registro del copyright en 1978.", modo: "reproduccion" });
+  assert.equal(v.status, 200);
+  const cat = (await pedir("GET", "catalogo", null, {})).cuerpo.peliculas;
+  assert.equal(cat[0].reproductor.src, "https://archive.org/download/sin_licencia/a.mp4");
+  assert.equal(cat[0].licencia.verificacion, "manual");
+  // el préstamo controlado no deja candidato
+  const pr = await pedir("POST", "importar", { url: "https://archive.org/details/prestamo_1999", modo: "ficha" });
+  assert.equal(pr.cuerpo.pelicula.reproductor, null);
+});

@@ -85,9 +85,11 @@ async function analizarIA(det) {
       autor: uno(m.creator) || null,
       poster: { url: "https://archive.org/services/img/" + encodeURIComponent(det.id), fuente: "Internet Archive (miniatura del ítem)", pagina: "https://archive.org/details/" + det.id }
     },
-    reproductor: reproducible
-      ? { disponible: true, tipo: "archive", id: det.id, archivo: mp4.name, embed: "https://archive.org/embed/" + encodeURIComponent(det.id) }
-      : { disponible: false, motivo: lic.estado !== ESTADOS.V ? "Sin licencia comprobada para reproducir." : "No hay archivo de video reproducible." },
+    // Si hay MP4 y no es de préstamo, se guarda el reproductor como candidato:
+    // solo se usa cuando la película queda VERIFICADA.
+    reproductor: mp4 && !restringido && String(uno(m.mediatype)) === "movies"
+      ? { disponible: reproducible, tipo: "archive", id: det.id, archivo: mp4.name, embed: "https://archive.org/embed/" + encodeURIComponent(det.id), motivo: reproducible ? null : "Sin licencia comprobada para reproducir." }
+      : { disponible: false, motivo: restringido ? "Ítem de préstamo controlado." : "No hay archivo de video reproducible." },
     integracionOficial: true,
     enlaceOriginal: "https://archive.org/details/" + det.id
   };
@@ -199,7 +201,7 @@ async function analizarCommons(det) {
     base: estado === ESTADOS.V ? { tipo: /public|cc0|^pd/i.test(lic) ? "dominio_publico" : "creative_commons", texto: "Wikimedia Commons publica el archivo con licencia " + lic + ".", evidencia: val("LicenseUrl") || pagina, fuente: pagina } : null,
     datos: { titulo: limpiarTitulo(val("ObjectName") || det.archivo.replace(/\.[a-z0-9]+$/i, "")), sinopsis: val("ImageDescription") ? { texto: val("ImageDescription"), fuente: "Wikimedia Commons", url: pagina } : null,
       anio: anioDe(val("DateTimeOriginal")), autor: val("Artist") || null, duracionMin: ii.duration ? Math.round(ii.duration / 60) : null, subtitulos: [], poster: null },
-    reproductor: estado === ESTADOS.V ? { disponible: true, tipo: "commons", archivo: det.archivo, url: ii.url, mime } : { disponible: false, motivo: "Sin licencia libre comprobada." },
+    reproductor: esVideo ? { disponible: estado === ESTADOS.V, tipo: "commons", archivo: det.archivo, url: ii.url, mime, motivo: estado === ESTADOS.V ? null : "Sin licencia libre comprobada." } : { disponible: false, motivo: "El archivo no es un video." },
     integracionOficial: true,
     enlaceOriginal: pagina
   };
