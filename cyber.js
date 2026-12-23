@@ -368,7 +368,7 @@
     return null;
   }
   var NOVEDADES = [
-    { f: '23/12/2026', t: 'Abrió Cyber Division', d: 'Academia con 13 cursos, 22 herramientas, 10 laboratorios, retos CTF con ranking y una terminal para practicar.' },
+    { f: '23/12/2026', t: 'Abrió Cyber Division', d: 'Academia con 13 cursos, 24 herramientas, 10 laboratorios, 24 retos CTF con ranking y una terminal para practicar.' },
     { f: '23/12/2026', t: 'Laboratorio de SQL Injection con base real', d: 'Corre una base SQLite ficticia dentro de tu navegador, así que las consultas son de verdad y no salen de tu equipo.' },
     { f: '23/12/2026', t: 'Ranking semanal del CTF', d: 'Si querés aparecer, activalo desde tu perfil. Es opcional.' }
   ];
