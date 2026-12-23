@@ -1,0 +1,58 @@
+import json, re, sys, html
+src, out = sys.argv[1], sys.argv[2]
+d = json.load(open(src))
+docs = json.loads(d['rawHtml'])['response']['docs']
+G = {
+ 'terror': ['horror','ghost','monster','zombie','vampire','kaiju','karloff','lugosi','terror','haunted','werewolf','frankenstein','dracula'],
+ 'comedia': ['comedy','stooges','chaplin','keaton','laurel','hardy','screwball','comedia','harold lloyd'],
+ 'western': ['western','john wayne','roy rogers','cowboy','gene autry','hopalong'],
+ 'policial': ['crime','mystery','murder','detective','noir','sherlock','mr. wong','dick tracy','thriller','suspense','gangster','charlie chan'],
+ 'drama': ['drama','melodrama'],
+ 'romance': ['romance','romantic','love'],
+ 'accion': ['action','adventure','sword','swashbuckler','jungle','hercules','martial'],
+ 'scifi': ['sci-fi','science fiction','scifi','sci fi','space','alien','martian','robot'],
+ 'guerra': ['war','wwii','world war','nazi','propaganda'],
+ 'musical': ['musical'],
+}
+BAD = re.compile(r'mst3k|rifftrax|cinematic titanic|trailer|mystery science|riff|nudist|naked|sex|exploitation|dubbed|grindhouse|burlesque|strip|podcast', re.I)
+seen = set(); items = []
+for x in docs:
+    lic = str(x.get('licenseurl',''))
+    if 'publicdomain' not in lic: continue
+    y = str(x.get('year','')).strip()[:4]
+    if not y.isdigit(): continue
+    y = int(y)
+    if y < 1890 or y > 1968: continue
+    t = x.get('title','')
+    if isinstance(t, list): t = t[0]
+    t = html.unescape(str(t)).strip()
+    t = re.sub(r'\s*(KVCD-\d+|\(?(WideScreen|Uncut|HD|720p|1080p)[^)]*\)?)\s*', ' ', t, flags=re.I).strip()
+    t = re.sub(r'-(\d{4})$', '', t).strip()
+    m = re.match(r'^(.*), (The|A|An)$', t)
+    if m: t = m.group(2) + ' ' + m.group(1)
+    t = t.replace('\" ', '\"').replace(' \"', ' \"')
+    t = t.replace('_', ' ')
+    t = re.sub(r'\s*DVD quality\s*', ' ', t, flags=re.I).strip()
+    if not t or BAD.search(t) or BAD.search(x['identifier']): continue
+    s = x.get('subject', []); s = [s] if isinstance(s, str) else s
+    sl = ' | '.join(str(a).lower() for a in s)
+    if BAD.search(sl): continue
+    gs = [k for k, ws in G.items() if any(w in sl for w in ws)]
+    if y <= 1928 or 'silent' in sl: gs.append('mudo')
+    if re.search(r'zombie|vampire|dracula|frankenstein|werewolf|haunted|horror|terror', t, re.I) and 'terror' not in gs: gs.insert(0,'terror')
+    desc = x.get('description', '')
+    if isinstance(desc, list): desc = ' '.join(map(str, desc))
+    desc = html.unescape(re.sub(r'<[^>]+>', ' ', str(desc)))
+    desc = re.sub(r'\s+', ' ', desc).strip()
+    if len(desc) > 260: desc = desc[:257].rsplit(' ', 1)[0] + '…'
+    key = re.sub(r'[^a-z0-9]', '', t.lower()) + str(y)
+    if key in seen: continue
+    seen.add(key)
+    rt = str(x.get('runtime', '') or '')
+    if isinstance(x.get('runtime'), list): rt = str(x['runtime'][0])
+    items.append({'i': x['identifier'], 't': t, 'y': y, 'g': gs, 'd': desc, 'r': rt[:12]})
+js = '/* Catálogo de ZonaHack Cine: películas de dominio público de la colección Feature Films de Internet Archive.\n   Regla: licencia de dominio público declarada en el ítem, año de estreno hasta 1968 y sin títulos de explotación ni doblajes. Generado el 2026-12-23. */\nwindow.ZH_CINE_CATALOGO=' + json.dumps(items, ensure_ascii=False, separators=(',', ':')) + ';\n'
+open(out, 'w').write(js)
+from collections import Counter
+c = Counter(g for it in items for g in it['g'])
+print(len(items), len(js), c.most_common(), sum(1 for it in items if not it['g']))

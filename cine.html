@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Cine libre · ZonaHack</title>
+<meta name="description" content="Películas de dominio público para ver gratis y sin cuenta, con el catálogo de Internet Archive.">
+<meta name="theme-color" content="#0f100d">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon_96.png" type="image/png">
+<link rel="preload" href="/cine-archivo-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/cine.css?v=1">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<header class="top" id="top">
+  <a class="marca" href="/cine" aria-label="ZonaHack Cine, inicio">
+    <span class="marca-zh">ZonaHack</span><span class="marca-cine">Cine</span>
+  </a>
+  <nav class="nav" aria-label="Secciones">
+    <a href="#inicio" data-vista="inicio">Inicio</a>
+    <a href="#explorar" data-vista="explorar">Explorar</a>
+    <a href="#mi-lista" data-vista="milista">Mi lista</a>
+  </nav>
+  <div class="busca" role="search">
+    <label class="sr" for="q">Buscar película</label>
+    <input id="q" type="search" placeholder="Buscar por título o año" autocomplete="off" spellcheck="false">
+    <kbd class="busca-tecla" aria-hidden="true">/</kbd>
+    <div class="sugerencias" id="sugerencias" role="listbox" hidden></div>
+  </div>
+  <a class="volver" href="/">Volver a ZonaHack</a>
+</header>
+
+<main id="contenido">
+  <section class="vista" id="vista-inicio" aria-label="Inicio">
+    <div class="hero" id="hero">
+      <div class="hero-fondo" id="heroFondo"></div>
+      <div class="hero-texto">
+        <p class="hero-dato" id="heroDato"></p>
+        <h1 class="hero-titulo" id="heroTitulo">Cine libre</h1>
+        <p class="hero-sinopsis" id="heroSinopsis">Películas que ya son de todos. Sin cuenta, sin anuncios, directo desde Internet Archive.</p>
+        <div class="hero-acciones">
+          <button class="btn btn-play" id="heroVer" type="button">Ver ahora</button>
+          <button class="btn btn-sec" id="heroFicha" type="button">Más info</button>
+        </div>
+      </div>
+      <div class="hero-poster" id="heroPoster" aria-hidden="true"></div>
+      <div class="hero-puntos" id="heroPuntos" role="tablist" aria-label="Destacadas"></div>
+    </div>
+    <div id="filas"></div>
+  </section>
+
+  <section class="vista" id="vista-explorar" aria-label="Explorar el catálogo" hidden>
+    <div class="explorar-cab">
+      <h2 class="titulo-seccion">Explorar</h2>
+      <p class="explorar-cuenta" id="cuenta"></p>
+    </div>
+    <div class="filtros" id="filtros">
+      <div class="chips" id="chipsGenero" role="group" aria-label="Género"></div>
+      <div class="filtros-fila">
+        <label>Desde <select id="fDesde"></select></label>
+        <label>Hasta <select id="fHasta"></select></label>
+        <label>Orden
+          <select id="fOrden">
+            <option value="vistas">Más vistas</option>
+            <option value="nuevas">Más nuevas primero</option>
+            <option value="viejas">Más viejas primero</option>
+            <option value="az">De la A a la Z</option>
+          </select>
+        </label>
+        <button class="btn-txt" id="fLimpiar" type="button">Limpiar filtros</button>
+      </div>
+    </div>
+    <div class="grilla" id="grilla"></div>
+    <div class="mas"><button class="btn btn-sec" id="verMas" type="button" hidden>Cargar más</button></div>
+  </section>
+
+  <section class="vista" id="vista-milista" aria-label="Mi lista" hidden>
+    <h2 class="titulo-seccion">Mi lista</h2>
+    <p class="vacio" id="listaVacia">Todavía no guardaste nada. Abrí una película y tocá "Guardar en mi lista".</p>
+    <div class="grilla" id="grillaLista"></div>
+  </section>
+</main>
+
+<footer class="pie">
+  <div class="pie-texto">
+    <p><b>De dónde salen estas películas.</b> Todo lo que ves acá está en la colección Feature Films de Internet Archive y figura ahí como dominio público. Además dejamos afuera todo lo estrenado después de 1968, los doblajes y el cine de explotación. El video se reproduce directo desde archive.org.</p>
+    <p>Si algo no debería estar, escribinos a <a href="mailto:zona.dmca@gmail.com?subject=Cine%20libre">zona.dmca@gmail.com</a> y lo sacamos.</p>
+  </div>
+  <p class="pie-dato">Catálogo armado el 23/12/2026 · <span id="pieTotal"></span> películas</p>
+</footer>
+
+<div class="ficha-fondo" id="fichaFondo" hidden></div>
+<aside class="ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="fichaTitulo" hidden>
+  <button class="cerrar" id="fichaCerrar" type="button" aria-label="Cerrar ficha">×</button>
+  <div class="ficha-cuerpo">
+    <div class="ficha-poster" id="fichaPoster"></div>
+    <div class="ficha-info">
+      <p class="ficha-dato" id="fichaDato"></p>
+      <h2 class="ficha-titulo" id="fichaTitulo"></h2>
+      <p class="ficha-orig" id="fichaOrig"></p>
+      <div class="ficha-acciones">
+        <button class="btn btn-play" id="fichaVer" type="button">Ver ahora</button>
+        <button class="btn btn-sec" id="fichaTrailer" type="button" hidden>Ver tráiler</button>
+        <button class="btn btn-sec" id="fichaLista" type="button">Guardar en mi lista</button>
+      </div>
+      <div class="ficha-progreso" id="fichaProgreso" hidden><span></span></div>
+      <p class="ficha-sinopsis" id="fichaSinopsis"></p>
+      <p class="ficha-fuente" id="fichaFuente"></p>
+      <dl class="ficha-datos" id="fichaDatos"></dl>
+    </div>
+  </div>
+  <div class="ficha-similares">
+    <h3>Si te gustó, mirá también</h3>
+    <div class="carril-pista" id="fichaSimilares"></div>
+  </div>
+</aside>
+
+<div class="reproductor" id="reproductor" role="dialog" aria-modal="true" aria-label="Reproductor" hidden>
+  <div class="rep-barra" id="repBarra">
+    <button class="rep-cerrar" id="repCerrar" type="button" aria-label="Cerrar reproductor">Cerrar</button>
+    <p class="rep-titulo" id="repTitulo"></p>
+    <p class="rep-atajos" aria-hidden="true">Espacio pausa · J/L 10 s · F pantalla completa · N siguiente</p>
+  </div>
+  <video id="video" controls playsinline preload="metadata"></video>
+  <div class="rep-estado" id="repEstado" hidden></div>
+  <div class="rep-aviso" id="repAviso" hidden>
+    <span id="repAvisoTxt"></span>
+    <button class="btn-txt" id="repAvisoBtn" type="button"></button>
+  </div>
+  <div class="rep-siguiente" id="repSiguiente" hidden>
+    <p class="rep-sig-lbl">Sigue en <b id="repSigCuenta">8</b></p>
+    <p class="rep-sig-titulo" id="repSigTitulo"></p>
+    <div class="rep-sig-acciones">
+      <button class="btn btn-play" id="repSigYa" type="button">Ver ya</button>
+      <button class="btn btn-sec" id="repSigCancelar" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="aviso-flotante" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/cine_catalogo.js?v=1"></script>
+<script src="/cine.js?v=1"></script>
+</body>
+</html>
