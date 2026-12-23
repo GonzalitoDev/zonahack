@@ -32,7 +32,7 @@
     { i: "The_General_Buster_Keaton", txt: "Buster Keaton persigue una locomotora robada en plena Guerra Civil y hace las acrobacias él mismo, sin dobles y sin cambiar la cara." },
     { i: "CarnivalofSouls", txt: "Una mujer sobrevive a un accidente y empieza a ver a un hombre pálido que la sigue a todas partes. Poca plata, un órgano de iglesia y una atmósfera que después copió medio Hollywood." },
     { i: "Detour", txt: "Un pianista hace dedo hasta Los Ángeles y en el camino todo sale mal. Cine negro filmado en menos de una semana que terminó siendo un clásico." },
-    { i: "DasKabinettdesDoktorCaligariTheCabinetofDrCaligari", txt: "Un hipnotizador de feria y un sonámbulo que sale a matar de noche. Decorados torcidos, sombras pintadas a mano y el arranque del expresionismo alemán." }
+    { i: "DasKabinettdesDoktorCaligariTheCabinetofDrCaligari", titulo: "El gabinete del doctor Caligari", txt: "Un hipnotizador de feria y un sonámbulo que sale a matar de noche. Decorados torcidos, sombras pintadas a mano y el arranque del expresionismo alemán." }
   ].filter(function (d) { return POR_ID[d.i]; });
 
   /* ---------- utilidades ---------- */
@@ -122,8 +122,12 @@
     img.loading = "lazy";
     img.decoding = "async";
     img.alt = "";
-    img.src = imgIA(p.i);
-    img.onerror = function () { img.remove(); b.insertBefore(el("span", "sin-img", p.t), b.firstChild); };
+    var guardado = lsGet(K_INFO + p.i, null);
+    img.src = guardado && guardado.poster ? guardado.poster : imgIA(p.i);
+    img.onerror = function () {
+      if (img.src.indexOf("archive.org") < 0) { img.src = imgIA(p.i); return; }
+      img.remove(); b.insertBefore(el("span", "sin-img", p.t), b.firstChild);
+    };
     b.appendChild(img);
     var pie = el("span", "tarjeta-pie");
     pie.appendChild(el("span", "tarjeta-t", p.t));
@@ -234,7 +238,7 @@
     void hero.offsetWidth;
     hero.classList.add("hero-entra");
     $("heroDato").textContent = [p.y, duracionTxt(p.r), generosTxt(p)].filter(Boolean).join("  ·  ");
-    $("heroTitulo").textContent = p.t;
+    $("heroTitulo").textContent = d.titulo || p.t;
     $("heroSinopsis").textContent = d.txt;
     var ponerImg = function (u) {
       $("heroPoster").style.backgroundImage = "url(\"" + u + "\")";
