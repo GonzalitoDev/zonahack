@@ -1,7 +1,10 @@
 import json, re, sys, html
-src, out = sys.argv[1], sys.argv[2]
-d = json.load(open(src))
-docs = json.loads(d['rawHtml'])['response']['docs']
+srcs, out = sys.argv[1:-1], sys.argv[-1]
+docs = []
+for src in srcs:
+    d = json.load(open(src))
+    docs += json.loads(d['rawHtml'])['response']['docs']
+docs.sort(key=lambda x: -int(x.get('downloads') or 0))
 G = {
  'terror': ['horror','ghost','monster','zombie','vampire','kaiju','karloff','lugosi','terror','haunted','werewolf','frankenstein','dracula'],
  'comedia': ['comedy','stooges','chaplin','keaton','laurel','hardy','screwball','comedia','harold lloyd'],
@@ -13,14 +16,19 @@ G = {
  'scifi': ['sci-fi','science fiction','scifi','sci fi','space','alien','martian','robot'],
  'guerra': ['war','wwii','world war','nazi','propaganda'],
  'musical': ['musical'],
+ 'animacion': ['cartoon','animation','animated','betty boop','popeye','fleischer','looney','merrie melodies','superman'],
 }
-BAD = re.compile(r'mst3k|rifftrax|cinematic titanic|trailer|mystery science|riff|nudist|naked|sex|exploitation|dubbed|grindhouse|burlesque|strip|podcast', re.I)
+BAD = re.compile(r'mst3k|rifftrax|cinematic titanic|trailer|mystery science|riff|nudist|naked|sex|exploitation|dubbed|grindhouse|burlesque|strip|podcast|coloriz|doblad|episode|newsreel|in melbourne tonight', re.I)
 seen_y = {}; items = []
 for x in docs:
     lic = str(x.get('licenseurl',''))
     if 'publicdomain' not in lic: continue
     y = str(x.get('year','')).strip()[:4]
-    if not y.isdigit(): continue
+    if not y.isdigit():
+        tt = x.get('title',''); tt = tt[0] if isinstance(tt, list) else tt
+        m = re.search(r'\((1[89]\d\d)\)', str(tt)) or re.search(r'\b(19[0-6]\d|18\d\d)\b', str(tt))
+        if not m: continue
+        y = m.group(1)
     y = int(y)
     if y < 1890 or y > 1968: continue
     t = x.get('title','')
@@ -34,16 +42,37 @@ for x in docs:
     t = t.replace('_', ' ')
     t = re.sub(r'\s*DVD quality\s*', ' ', t, flags=re.I).strip()
     t = re.sub(r'\(\s+', '(', t); t = re.sub(r'\s+\)', ')', t)
+    t = re.sub(r'\s*★.*$', '', t)
+    t = re.sub(r'\s*\[\d+:\d\d:\d\d\].*$', '', t)
+    t = re.sub(r'\s*\((?=[^)]*(imdb|dir:|\d{4},))[^)]*\)?', '', t, flags=re.I)
+    t = re.sub(r'\s*[\[(](digitally remastered|remastered[^)\]]*|restored|full screen version|widescreen)[\])]', '', t, flags=re.I)
+    t = re.sub(r'\s*-?\s*\b(ipod and flash video versions?|ipod versions?|ipod|extended version|full screen version|improved audio|video & audio upgrade|english full|xvid|restored|full horror movie.*|full)\s*$', '', t, flags=re.I)
+    t = re.sub(r'\s*-?\s*\b(restored|remastered)\b\s*$', '', t, flags=re.I)
+    t = re.sub(r'^\d{1,2}\s+(?=\d{4}\s)', '', t)
+    t = re.sub(r'^(1[89]\d\d)\s+', '', t)
+    t = re.sub(r'\s*\.?-?\.?\s*(1[89]\d\d)\s*$', '', t).strip(' -.')
+    m2 = re.search(r'\s*[(\[]?\b%d\b' % y, t)
+    if m2 and m2.start() > 3: t = t[:m2.start()]
+    t = re.sub(r'\s*\((ipod|hd|sd)\)\s*$', '', t, flags=re.I)
+    t = re.sub(r'\s*[\[(]\s*$', '', t).strip(' -.,')
     t = re.sub(r'\s*\((complete|restored|full|clearer)[^)]*\)', '', t, flags=re.I)
     for _ in range(2): t = re.sub(r'\s*\(\d{4}\)\s*$', '', t).strip()
     t = re.sub(r'\s+-\s+John Wayne$', '', t)
     m = re.match(r'^Charlie Chaplin\'?s\s*"?\s*(.+?)"?$', t)
     if m: t = 'Chaplin: ' + m.group(1).strip().strip('"')
     if not t or BAD.search(t) or BAD.search(x['identifier']): continue
+    if y >= 1931 and re.search(r'^(dr[aá]cula|frankenstein)\b|bride of frankenstein|novia de frankenstein|king kong|the mummy|invisible man|wolf man', t, re.I): continue  # grandes estudios con derechos renovados
+    # Cine extranjero posterior a 1930: en EE.UU. puede tener los derechos restaurados (URAA), así que queda afuera
+    if y >= 1931 and (re.search(r'[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]', t) or re.search(r'\b(german|germany|japanese|japan|chinese|china|soviet|ussr|russian|russia|italian|italy|french|france|mexican|mexico|hong kong|korean|korea|bollywood|hindi|brazil\w*|argentin\w*|spain|spanish film|swedish|dutch|polish|czech|hungarian|egypt\w*|turkish)\b', sl) or re.search(r'\b(das|der|die|des|una|el|la|le|les)\s', t.lower())): continue
     s = x.get('subject', []); s = [s] if isinstance(s, str) else s
     sl = ' | '.join(str(a).lower() for a in s)
     if BAD.search(sl): continue
+    cols = x.get('collection', []); cols = [cols] if isinstance(cols, str) else cols
     gs = [k for k, ws in G.items() if any(w in sl for w in ws)]
+    if 'classic_cartoons' in cols and 'animacion' not in gs: gs.append('animacion')
+    if 'SciFi_Horror' in cols and not ({'scifi','terror'} & set(gs)): gs.append('terror' if re.search(r'horror|terror|ghost|zombie|vampire|monster', sl + t.lower()) else 'scifi')
+    if 'film_noir' in cols and 'policial' not in gs: gs.append('policial')
+    if 'Comedy_Films' in cols and 'comedia' not in gs: gs.append('comedia')
     if y <= 1928 or 'silent' in sl: gs.append('mudo')
     if re.search(r'zombie|vampire|dracula|frankenstein|werewolf|haunted|horror|terror', t, re.I) and 'terror' not in gs: gs.insert(0,'terror')
     desc = x.get('description', '')
@@ -51,13 +80,15 @@ for x in docs:
     desc = html.unescape(re.sub(r'<[^>]+>', ' ', str(desc)))
     desc = re.sub(r'\s+', ' ', desc).strip()
     if len(desc) > 260: desc = desc[:257].rsplit(' ', 1)[0] + '…'
-    key = re.sub(r'[^a-z0-9]', '', t.lower())
+    key = re.sub(r'[^a-z0-9]', '', re.sub(r'^(the|a|an)\s+', '', t.lower()))
     if any(abs(y - yy) <= 2 for yy in seen_y.get(key, [])): continue
     seen_y.setdefault(key, []).append(y)
     rt = str(x.get('runtime', '') or '')
     if isinstance(x.get('runtime'), list): rt = str(x['runtime'][0])
-    items.append({'i': x['identifier'], 't': t, 'y': y, 'g': gs, 'd': desc, 'r': rt[:12]})
-js = '/* Catálogo de ZonaHack Cine: películas de dominio público de la colección Feature Films de Internet Archive.\n   Regla: licencia de dominio público declarada en el ítem, año de estreno hasta 1968 y sin títulos de explotación ni doblajes. Generado el 2026-12-23. */\nwindow.ZH_CINE_CATALOGO=' + json.dumps(items, ensure_ascii=False, separators=(',', ':')) + ';\n'
+    it = {'i': x['identifier'], 't': t, 'y': y, 'g': gs}
+    if rt: it['r'] = rt[:12]
+    items.append(it)
+js = '/* Catálogo de ZonaHack Cine: películas de dominio público de Internet Archive.\n   Colecciones: Feature Films, Silent Films, Film Noir, Sci-Fi/Horror, Comedy Films y Classic Cartoons.\n   Regla: licencia de dominio público declarada en el ítem, año de estreno hasta 1968 y sin títulos de explotación ni doblajes.\n   La descripción se pide a Internet Archive al abrir la ficha. Generado el 2026-12-23. */\nwindow.ZH_CINE_CATALOGO=' + json.dumps(items, ensure_ascii=False, separators=(',', ':')) + ';\n'
 open(out, 'w').write(js)
 from collections import Counter
 c = Counter(g for it in items for g in it['g'])
