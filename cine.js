@@ -19,7 +19,8 @@
     { k: "romance", n: "Romance" },
     { k: "drama", n: "Drama" },
     { k: "guerra", n: "Bélicas" },
-    { k: "musical", n: "Musicales" }
+    { k: "musical", n: "Musicales" },
+    { k: "animacion", n: "Dibujos animados" }
   ];
   var NOMBRE_GENERO = {};
   GENEROS.forEach(function (g) { NOMBRE_GENERO[g.k] = g.n; });
@@ -349,6 +350,23 @@
     return prom;
   }
 
+  /* ---------- descripción de Internet Archive, cuando Wikipedia no tiene nada ---------- */
+  var K_DESC = "zhcine_desc_";
+  function descripcionIA(p) {
+    var c = lsGet(K_DESC + p.i, null);
+    if (c) return Promise.resolve(c.d || "");
+    return pedirJSON("https://archive.org/metadata/" + encodeURIComponent(p.i) + "/metadata/description", 8000).then(function (r) {
+      var d = r && r.result;
+      if (Array.isArray(d)) d = d.join(" ");
+      var tmp = document.createElement("div");
+      tmp.innerHTML = String(d || "").replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ");
+      d = (tmp.textContent || "").replace(/\s+/g, " ").trim();
+      if (d.length > 420) d = d.slice(0, 417).replace(/\s+\S*$/, "") + "…";
+      lsSet(K_DESC + p.i, { d: d });
+      return d;
+    }, function () { return ""; });
+  }
+
   /* ---------- tráiler (también desde Internet Archive) ---------- */
   var K_TRAILER = "zhcine_trailer_";
   function buscarTrailer(p) {
@@ -423,8 +441,11 @@
         a.href = inf.wiki; a.target = "_blank"; a.rel = "noopener";
         fuente.appendChild(a);
       } else if (!dest) {
-        sin.textContent = p.d || "Internet Archive no tiene una descripción para esta película.";
-        if (p.d) fuente.textContent = "Descripción de Internet Archive, en inglés.";
+        descripcionIA(p).then(function (d) {
+          if (fichaActual !== p) return;
+          sin.textContent = d || "Internet Archive no tiene una descripción para esta película.";
+          if (d) fuente.textContent = "Descripción de Internet Archive, en inglés.";
+        });
       }
       sin.classList.remove("cargando");
       pintarDatos(p, inf);
