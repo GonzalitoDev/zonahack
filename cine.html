@@ -9,7 +9,7 @@
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon_96.png" type="image/png">
 <link rel="preload" href="/cine-archivo-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/cine.css?v=5">
+<link rel="stylesheet" href="/cine.css?v=6">
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -124,6 +124,7 @@
     <p class="rep-atajos" aria-hidden="true">Espacio pausa · J/L 10 s · F pantalla completa · N siguiente</p>
   </div>
   <video id="video" controls playsinline preload="metadata"></video>
+  <iframe id="repMarco" class="rep-marco" title="Reproductor oficial" hidden allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
   <div class="rep-estado" id="repEstado" hidden></div>
   <div class="rep-aviso" id="repAviso" hidden>
     <span id="repAvisoTxt"></span>
@@ -142,6 +143,6 @@
 <div class="aviso-flotante" id="toast" role="status" aria-live="polite"></div>
 
 <script src="/cine_catalogo.js?v=6"></script>
-<script src="/cine.js?v=5"></script>
+<script src="/cine.js?v=6"></script>
 </body>
 </html>

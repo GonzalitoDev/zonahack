@@ -1,0 +1,8 @@
+{
+  "functions": { "api/importador.js": { "maxDuration": 30 } },
+  "rewrites": [{ "source": "/api/importador/(.*)", "destination": "/api/importador" }],
+  "headers": [{ "source": "/(.*)", "headers": [
+    { "key": "X-Content-Type-Options", "value": "nosniff" },
+    { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" }
+  ] }]
+}

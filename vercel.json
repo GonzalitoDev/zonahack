@@ -63,6 +63,8 @@
         { "src": "/paneladmin", "dest": "/panel_admin.html" },
         { "src": "/panel_admin", "dest": "/panel_admin.html" },
         { "src": "/humor", "dest": "/humor.html" },
+        { "src": "/api/importador", "dest": "https://zonahack-importador.vercel.app/api/importador" },
+        { "src": "/cine/importar/?", "dest": "/importador.html" },
         { "src": "/cine", "dest": "/cine.html" },
         { "src": "/cine/", "dest": "/cine.html" },
         { "src": "/cyber", "dest": "/cyber.html" },

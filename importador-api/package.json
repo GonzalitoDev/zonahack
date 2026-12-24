@@ -1,0 +1,8 @@
+{
+  "name": "zonahack-importador",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZonaHack Movies Importer: analiza enlaces, arma fichas y controla derechos antes de reproducir.",
+  "engines": { "node": "22.x" },
+  "scripts": { "test": "node --test test/importador.test.js" }
+}
